@@ -134,14 +134,14 @@ test('WhatsApp: hanya bos dan staf yang perlu bertindak, kegagalan tidak menghal
 });
 test('WhatsApp: format mesej, input pelapor dibersihkan, butang yang disebut wujud', () => {
   const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, m = () => W.splice(0).map(w => w.payload.message)[0], semua = [];
-  P[1][5] = '0123456789'; P[2][5] = '0198765432'; P[2][1] = 'MOHD ROSLI BIN YUSOF'; c.TIRUAN.props.FONNTE_TOKEN = 't';
+  P[1][5] = '0123456789'; P[2][5] = '0198765432'; P[2][1] = 'STAF CONTOH BIN REKAAN'; c.TIRUAN.props.FONNTE_TOKEN = 't';
   const lihat = () => { const x = m(); semua.push(x); return x; };
   const n = baru({jenis:'Aduan biasa', tajuk:'> *Paip* _bocor_ {name} ~x~'});
   A.match(lihat(), /^🔔 \*Tiket baharu\*\n\*Reban A\*\nPaip bocor name x\n\nPelapor: Pelapor, \d+:\d\d (pagi|tengah hari|petang|malam)\nTiket: SEL-\d{4}-0001\n\n👉 Pilih staf dan tekan \*Agih tugas\*:\nx$/);
   ok('b', 'agih', {...v(n), staf:'S1'}); A.match(lihat(), /^🔧 \*Tugasan baharu untuk anda\*\n[^]*👉 Tekan \*Mula kerja\* bila sampai:/);
-  ok('s1', 'mula', v(n)); ok('s1', 'kontraktor', {...v(n), sebab:'Perlu *kren*\nbesar'}); A.match(lihat(), /^👷 [^]*Diminta oleh: Mohd Rosli\nSebab: Perlu kren besar\n/);
+  ok('s1', 'mula', v(n)); ok('s1', 'kontraktor', {...v(n), sebab:'Perlu *kren*\nbesar'}); A.match(lihat(), /^👷 [^]*Diminta oleh: Staf Contoh\nSebab: Perlu kren besar\n/);
   ok('b', 'tolak', {...v(n), sebab:'Buat sendiri'}); A.equal(W.length, 0);
-  ok('s1', 'siap', {...v(n), catatan:'Tukar paip', gambar:G, alat:[{nama:'Paip', kuantiti:1, harga:35}]}); A.match(lihat(), /^✅ [^]*Disiapkan: Mohd Rosli\nKos alat ganti: RM 35.00\nTiket/);
+  ok('s1', 'siap', {...v(n), catatan:'Tukar paip', gambar:G, alat:[{nama:'Paip', kuantiti:1, harga:35}]}); A.match(lihat(), /^✅ [^]*Disiapkan: Staf Contoh\nKos alat ganti: RM 35.00\nTiket/);
   ok('b', 'pulang', {...v(n), sebab:'Masih bocor'}); A.match(lihat(), /^🔁 \*Kerja dipulangkan\*[^]*Sebab: Masih bocor\n/);
   const k = baru(); A.match(lihat(), /^🚨 \*KECEMASAN\*\n/); ok('b', 'agih', {...v(k), staf:'S1'}); A.match(lihat(), /^🚨 \*KECEMASAN: Tugasan baharu untuk anda\*\n/);
   const app = src('app.js'); semua.flatMap(x => [...x.split('👉')[1].matchAll(/\*([^*]+)\*/g)]).forEach(b => A.ok(app.includes('>' + b[1] + '</button>'), b[1]));

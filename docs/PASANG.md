@@ -15,3 +15,5 @@ Semua di akaun Google dan GitHub ITU.
 8. GitHub: *Settings > Pages*, sumber cabang `main`.
 
 Bila `Kod.gs` berubah, guna *Manage deployments > Edit > New version* supaya URL kekal sama.
+
+Host luar baharu mesti ditambah dalam `urlFetchWhitelist` (`appsscript.json`). Jika URL `/exec` bertukar, ubah `config.js` dan CSP dalam `index.html` bersama-sama.
