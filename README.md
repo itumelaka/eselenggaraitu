@@ -9,6 +9,13 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 
 Repo ini awam. Jangan simpan nama staf, e-mel, ID Sheet atau rahsia di sini.
 
+## Keselamatan
+
+- Semakan peranan dibuat di pelayan bagi setiap permintaan; nyahaktif dalam Sheet berkuat kuasa serta-merta.
+- Had: 60 permintaan seminit setiap pengguna; 8 tiket sejam bagi pelapor, 40 bagi pasukan.
+- Tab `AUDIT`: log masuk, akaun ditolak, tindakan ditolak, perubahan jadual dan lokasi. Tindakan tiket ada dalam `SEJARAH`.
+- Gambar hanya boleh dibuka melalui sistem, dan hanya fail dalam folder gambar.
+
 ## Aliran tiket
 
 1. Pelapor hantar aduan biasa atau kecemasan. Kerja berjadual membuka tiket sendiri.

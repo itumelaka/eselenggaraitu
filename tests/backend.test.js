@@ -7,14 +7,14 @@ beforeEach(() => {
   vm.runInContext(src('demo/gas-tiruan.js') + "\nconst SHEET_ID='s',CLIENT_ID='c',PORTAL_URL='https://x/';\n" + src('backend/Kod.gs') + '\nthis.TAB=TAB;this.sesiBaru_=sesiBaru_;', c);
   const s = c.TIRUAN.db.s = {}; for (const k in c.TAB) s[k] = [[...c.TAB[k]]];
   s.LOKASI.push(['Reban A','Reban',true], ['Lama','Reban',false]); s.KATEGORI.push(['Elektrik',true]);
-  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false], ['A','ICT','itumelaka@gmail.com','ADMIN',true], ['P','Pengarah','pengarah@dvs.gov.my','PANTAU',true]);
+  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false], ['A','ICT','ictunit@gmail.com','ADMIN',true], ['P','Pengarah','pengarah@dvs.gov.my','PANTAU',true]);
   s.PELAPOR.push(['Pelapor','la.por@gmail.com',true], ['Lain','lain@gmail.com',true], ['Belum','belum@gmail.com','']);
-  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', a:'itu.melaka@gmail.com', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com', d:'pengarah@dvs.gov.my'})) tok[k] = c.sesiBaru_(e);
+  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', a:'ict.unit@gmail.com', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com', d:'pengarah@dvs.gov.my'})) tok[k] = c.sesiBaru_(e);
 });
 const call = (w, action, data) => JSON.parse(c.doPost({postData:{length:9, contents:JSON.stringify({action, token:tok[w], data})}}));
 const ok = (w, a, d) => { const r = call(w, a, d); A.equal(r.ok, true, a + ' ' + r.error); return r.result; };
 const no = (w, a, d, e) => A.deepEqual(call(w, a, d), {ok:false, error:e});
-const baru = (x = {}) => { c.TIRUAN.cache && Object.keys(c.TIRUAN.cache).filter(k => k.startsWith('had')).forEach(k => delete c.TIRUAN.cache[k]); return ok('p', 'cipta', {jenis:'Kecemasan', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati', keterangan:'', ...x}); };
+const baru = (x = {}) => { c.TIRUAN.cache && Object.keys(c.TIRUAN.cache).filter(k => /^(had|kadar)/.test(k)).forEach(k => delete c.TIRUAN.cache[k]); return ok('p', 'cipta', {jenis:'Kecemasan', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati', keterangan:'', ...x}); };
 const T = n => ok('b', 'data').tiket.find(t => t.no === n), v = n => ({no:n, versi:T(n).versi});
 
 test('aliran biasa: agih, mula, siap dengan alat ganti, bos sahkan', () => {
@@ -90,10 +90,33 @@ test('pantau: nampak semua, semua tindakan menulis ditolak', () => {
   const n = baru({gambar:G}); ok('b', 'agih', {...v(n), staf:'S2'});
   const d = ok('d', 'data'); A.equal(d.tiket.length, 1); A.equal(d.tiket[0].kosAlat, 0); A.ok(d.pasukan.length); A.equal(ok('d', 'gambar', {no:n}).mime, 'image/jpeg');
   const semua = Object.keys(vm.runInContext('TINDAKAN_', c)).filter(a => a !== 'data' && a !== 'gambar'); A.ok(semua.length > 12);
-  const sebelum = JSON.stringify(c.TIRUAN.db.s); for (const a of semua) no('d', a, {...v(n), staf:'S1', sebab:'cuba ubah', catatan:'cuba ubah', nama:'Stor', kumpulan:'Bangunan'}, 'FORBIDDEN');
-  A.equal(JSON.stringify(c.TIRUAN.db.s), sebelum);
+  const gambaran = () => JSON.stringify({...c.TIRUAN.db.s, AUDIT:0}), sebelum = gambaran(); for (const a of semua) no('d', a, {...v(n), staf:'S1', sebab:'cuba ubah', catatan:'cuba ubah', nama:'Stor', kumpulan:'Bangunan'}, 'FORBIDDEN');
+  A.equal(gambaran(), sebelum); A.equal(audit().length, semua.length);
 });
 test('log masuk: hanya pasukan dan pelapor aktif diterima', () => {
   const id = e => c.identiti_(e); A.equal(id('lapor@gmail.com').peranan, 'PELAPOR'); A.equal(id('LAPOR@gmail.com').nama, 'Pelapor');
   A.equal(id('belum@gmail.com'), null); A.equal(id('orang.luar@gmail.com'), null); A.equal(id('x@gmail.com'), null); A.equal(id(''), null);
+});
+const audit = () => c.TIRUAN.db.s.AUDIT.slice(1).map(r => r[2]);
+test('had kadar: pelapor 8 tiket sejam, 60 permintaan seminit setiap pengguna', () => {
+  const kira = f => { let n = 0; while (n < 200 && f().ok) n++; return n; }, buang = () => Object.keys(c.TIRUAN.cache).filter(k => k.startsWith('had')).forEach(k => delete c.TIRUAN.cache[k]);
+  A.equal(kira(() => { buang(); return call('p', 'cipta', {jenis:'Aduan biasa', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati'}); }), 8);
+  A.ok(kira(() => call('q', 'data', {})) <= 120); no('q', 'data', {}, 'RATE'); ok('b', 'data');
+});
+test('audit: penolakan, jadual dan lokasi direkod', () => {
+  no('s1', 'agih', {no:'SEL-X', versi:1, staf:'S1'}, 'FORBIDDEN'); ok('a', 'lokasi', {nama:'Surau', kumpulan:'Bangunan'});
+  ok('b', 'jadual', {kerja:'Servis', lokasi:'Reban A', kategori:'Elektrik', kekerapan:'m1', tarikh:'2099-01-01', staf:'S1'}); ok('b', 'jadualPadam', {id:ok('b', 'data').jadual[0].id});
+  A.deepEqual(audit(), ['Ditolak: agih','Lokasi ditambah','Jadual ditambah','Jadual dipadam']);
+});
+test('gambar: fail luar folder dan data bukan JPEG ditolak', () => {
+  const n = baru({gambar:G}), f = c.TIRUAN.db.s.TIKET[1][21]; A.equal(ok('p', 'gambar', {no:n}).mime, 'image/jpeg'); no('q', 'gambar', {no:n}, 'FORBIDDEN');
+  c.TIRUAN.files[f].luar = true; no('b', 'gambar', {no:n}, 'INPUT');
+  for (const base64 of ['/9j/<script>', 'PHN2Zz4=', 5]) { Object.keys(c.TIRUAN.cache).filter(k => k.startsWith('had')).forEach(k => delete c.TIRUAN.cache[k]); no('q', 'cipta', {jenis:'Aduan biasa', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati', gambar:{mime:'image/jpeg', base64}}, 'PHOTO'); }
+});
+test('data bukan objek dan aksara tersembunyi', () => {
+  for (const d of ['x', [1], 7]) no('b', 'data', d, 'REQUEST');
+  const n = baru({tajuk:'Kipas \u202emati\u0000 lagi', keterangan:'=HYPERLINK("x")\nbaris dua'}); A.equal(T(n).tajuk, 'Kipas mati lagi'); A.equal(T(n).keterangan, '=HYPERLINK("x")\nbaris dua');
+});
+test('CSP hanya benarkan URL backend sendiri', () => {
+  const api = /API:'([^']+)'/.exec(src('config.js'))[1]; A.ok(src('index.html').includes(`connect-src 'self' ${api} https://script.googleusercontent.com;`));
 });

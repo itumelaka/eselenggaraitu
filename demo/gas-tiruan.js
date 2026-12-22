@@ -5,6 +5,7 @@
   const sel = v => typeof v === 'string' && v[0] === "'" ? v.slice(1) : v;
   const sheet = rows => ({
     getLastRow:() => rows.length,
+    deleteRows:(r, n) => { rows.splice(r - 1, n); },
     appendRow:r => { rows.push(r.map(sel)); },
     getRange:(r, c, h, w) => ({
       getValues:() => rows.slice(r - 1, r - 1 + h).map(x => Array.from({length:w}, (_, i) => x[c - 1 + i] === undefined ? '' : x[c - 1 + i])),
@@ -23,7 +24,7 @@
     formatDate:d => new Date(d.getTime() + 288e5).toISOString().slice(0, 10),
     newBlob:(b, m) => ({getBytes:() => b, getContentType:() => m}), base64Decode:b => b, base64Encode:b => b
   };
-  g.DriveApp = {getFolderById:() => ({createFile:b => { const id = 'g' + ++n; files[id] = b; return {getId:() => id}; }}), getFileById:id => ({getBlob:() => files[id]})};
+  g.DriveApp = {getFolderById:() => ({createFile:b => { const id = 'g' + ++n; files[id] = b; return {getId:() => id}; }}), getFileById:id => ({getBlob:() => files[id], getParents:() => { let k = files[id].luar ? 'lain' : 'f'; return {hasNext:() => !!k, next:() => { const i = k; k = ''; return {getId:() => i}; }}; }})};
   g.ContentService = {MimeType:{JSON:1}, createTextOutput:s => ({setMimeType:() => s})};
   g.TIRUAN = {db, files, cache, mail, props};
 })(typeof globalThis !== 'undefined' ? globalThis : window);

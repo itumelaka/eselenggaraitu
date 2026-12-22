@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ada dalam Script Properties. */
-const VERSI_API = '1.3.0';
+const VERSI_API = '1.4.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -15,9 +15,25 @@ const TAB = {
   LOKASI:['NAMA','KUMPULAN','AKTIF'],
   KATEGORI:['NAMA','AKTIF'],
   PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF'],
-  PELAPOR:['NAMA','EMEL','AKTIF']
+  PELAPOR:['NAMA','EMEL','AKTIF'],
+  AUDIT:['MASA','EMEL','TINDAKAN','BUTIRAN']
 };
 const RALAT = ['REQUEST','SESSION','ACCOUNT','CLAIMS','CODE','FORBIDDEN','INPUT','CONFLICT','RATE','PHOTO','STATE','CONFIG','ADA'];
+
+/* Had kadar bagi setiap pengguna: paling banyak max kali dalam tempoh saat yang diberi. */
+function had_(nama, u, max, saat) {
+  const c = CacheService.getScriptCache(), k = ['kadar', nama, Math.floor(Date.now() / 1000 / saat), hash_(emel_(u.emel))].join(':'), n = +c.get(k) || 0;
+  if (n >= max) throw Error('RATE');
+  c.put(k, String(n + 1), saat);
+}
+/* Log keselamatan dalam tab AUDIT. Tindakan pada tiket direkod berasingan dalam SEJARAH. Log tidak boleh menggagalkan kerja pengguna. */
+function audit_(emel, apa, butiran) {
+  try {
+    const s = buku_().getSheetByName('AUDIT');
+    tambah_('AUDIT', {MASA:new Date(), EMEL:emel, TINDAKAN:apa, BUTIRAN:typeof butiran === 'string' ? butiran.slice(0, 200) : ''});
+    if (s.getLastRow() > 6000) s.deleteRows(2, 1000);
+  } catch (e) { console.warn('Audit gagal: ' + apa); }
+}
 
 function doGet() { return json_({service:'eSelenggara ITU', version:VERSI_API}); }
 function doPost(e) {
@@ -39,9 +55,16 @@ function laksana_(action, token, data) {
   if (action === 'login') return login_(data);
   if (action === 'logout') { if (tokenSah_(token)) CacheService.getScriptCache().remove(kunciSesi_(token)); return true; }
   if (!Object.prototype.hasOwnProperty.call(TINDAKAN_, action)) throw Error('REQUEST');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('REQUEST');
   const u = sesi_(token);
-  if (u.peranan === 'PANTAU' && !BACA_SAHAJA.includes(action)) throw Error('FORBIDDEN');
-  return TINDAKAN_[action](u, data);
+  had_('semua', u, 60, 60);
+  try {
+    if (u.peranan === 'PANTAU' && !BACA_SAHAJA.includes(action)) throw Error('FORBIDDEN');
+    return TINDAKAN_[action](u, data);
+  } catch (err) {
+    if (err.message === 'FORBIDDEN') audit_(u.emel, 'Ditolak: ' + action, data.no);
+    throw err;
+  }
 }
 
 /* ---------- Jadual data ---------- */
@@ -64,7 +87,7 @@ function kunci_(fn) {
 function teks_(v, min, max) {
   if (v === undefined || v === null) v = '';
   if (typeof v !== 'string') throw Error('INPUT');
-  v = v.trim();
+  v = v.replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();  // buang aksara kawalan tersembunyi
   if (v.length < min || v.length > max) throw Error('INPUT');
   return v;
 }
@@ -121,7 +144,11 @@ function login_(d) {
   const c = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p + '='.repeat((4 - p.length % 4) % 4))).getDataAsString());
   if (!['https://accounts.google.com','accounts.google.com'].includes(c.iss) || c.aud !== CLIENT_ID || c.nonce !== d.nonce || !(c.exp > Date.now() / 1000) || c.email_verified !== true) throw Error('CLAIMS');
   const email = String(c.email).toLowerCase();
-  if (!identiti_(email)) throw Error('ACCOUNT');
+  if (!identiti_(email)) {
+    try { had_('tolak', {emel:email}, 1, 3600); audit_(email, 'Log masuk ditolak: tidak berdaftar'); } catch (e) { /* sudah direkod dalam jam ini */ }
+    throw Error('ACCOUNT');
+  }
+  audit_(email, 'Log masuk');
   return sesiBaru_(email);
 }
 
@@ -154,14 +181,18 @@ function gambar_(u, d) {
   if (!lihat_(u) && emel_(t.PELAPOR_EMEL) !== emel_(u.emel)) throw Error('FORBIDDEN');
   const id = d.jenis === 'selepas' ? t.GAMBAR_SELEPAS : t.GAMBAR_SEBELUM;
   if (!id) throw Error('INPUT');
-  const b = DriveApp.getFileById(id).getBlob();
+  // Hanya gambar di dalam folder sistem boleh keluar, walaupun ID dalam Sheet terusik.
+  const f = DriveApp.getFileById(id), folder = PropertiesService.getScriptProperties().getProperty('FOLDER_GAMBAR'), induk = f.getParents();
+  let sah = false; while (!sah && induk.hasNext()) sah = induk.next().getId() === folder;
+  const b = f.getBlob();
+  if (!sah || !/^image\/(jpeg|png)$/.test(b.getContentType())) throw Error('INPUT');
   return {mime:b.getContentType(), base64:Utilities.base64Encode(b.getBytes())};
 }
 
 /* ---------- Tulisan ---------- */
 function simpanGambar_(g, nama) {
   if (!g) return '';
-  if (typeof g !== 'object' || g.mime !== 'image/jpeg' || typeof g.base64 !== 'string' || g.base64.length > 1400000 || !/^\/9j\//.test(g.base64)) throw Error('PHOTO');
+  if (typeof g !== 'object' || g.mime !== 'image/jpeg' || typeof g.base64 !== 'string' || g.base64.length > 1400000 || !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(g.base64)) throw Error('PHOTO');
   const folder = PropertiesService.getScriptProperties().getProperty('FOLDER_GAMBAR');
   if (!folder) throw Error('CONFIG');
   return DriveApp.getFolderById(folder).createFile(Utilities.newBlob(Utilities.base64Decode(g.base64), 'image/jpeg', nama + '.jpg')).getId();
@@ -181,6 +212,7 @@ function stafSah_(id) {
 function cipta_(u, d) {
   const o = {JENIS:d.jenis, TAJUK:teks_(d.tajuk, 5, 90), KETERANGAN:teks_(d.keterangan, 0, 1500)};
   if (d.jenis !== 'Kecemasan' && d.jenis !== 'Aduan biasa') throw Error('INPUT');
+  had_('cipta', u, ahli_(u) ? 40 : 8, 3600);
   const t = kunci_(() => {
     o.LOKASI = pilihan_('LOKASI', d.lokasi); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
     const cache = CacheService.getScriptCache(), had = 'had:' + hash_(emel_(u.emel));
@@ -332,12 +364,14 @@ function simpanJadual_(u, d) {
     if (!j) throw Error('INPUT');
     tulis_('JADUAL', Object.assign(j, o));
   });
+  audit_(u.emel, d.id ? 'Jadual diubah' : 'Jadual ditambah', o.KERJA);
   jadualHarian();
   return true;
 }
 function padamJadual_(u, d) {
   perluBos_(u);
-  kunci_(() => { const j = baca_('JADUAL').find(x => x.ID === d.id); if (!j) throw Error('INPUT'); j.AKTIF = d.pulih === true; tulis_('JADUAL', j); });
+  const kerja = kunci_(() => { const j = baca_('JADUAL').find(x => x.ID === d.id); if (!j) throw Error('INPUT'); j.AKTIF = d.pulih === true; tulis_('JADUAL', j); return j.KERJA; });
+  audit_(u.emel, d.pulih === true ? 'Jadual dipulihkan' : 'Jadual dipadam', kerja);
   return true;
 }
 /* Hanya pentadbir ICT. Nama yang pernah dinyahaktifkan dalam Sheet dihidupkan semula. */
@@ -345,13 +379,15 @@ function tambahLokasi_(u, d) {
   if (u.peranan !== 'ADMIN') throw Error('FORBIDDEN');
   const nama = teks_(d.nama, 3, 60).replace(/\s+/g, ' ');
   if (!KUMPULAN.includes(d.kumpulan)) throw Error('INPUT');
-  return kunci_(() => {
+  const siap = kunci_(() => {
     const l = baca_('LOKASI').find(x => String(x.NAMA).trim().toLowerCase() === nama.toLowerCase());
     if (l && aktif_(l.AKTIF)) throw Error('ADA');
     if (l) { l.KUMPULAN = d.kumpulan; l.AKTIF = true; tulis_('LOKASI', l); return l.NAMA; }
     tambah_('LOKASI', {NAMA:nama, KUMPULAN:d.kumpulan, AKTIF:true});
     return nama;
   });
+  audit_(u.emel, 'Lokasi ditambah', siap);
+  return siap;
 }
 /* Dijalankan setiap pagi oleh trigger: buka tiket bagi kerja yang sudah sampai tarikh. */
 function jadualHarian() {
@@ -371,7 +407,7 @@ function jadualHarian() {
 function emelBos_() { return pasukan_().filter(p => p.PERANAN === 'BOS').map(p => p.EMEL); }
 function emelStaf_(id) { const p = pasukan_().find(x => x.ID === id); return p ? p.EMEL : ''; }
 function makluman_(t, tajuk, kepada) {
-  const badan = [tajuk, '', 'Tiket: ' + t.NO, 'Jenis: ' + t.JENIS, 'Lokasi: ' + t.LOKASI, 'Masalah: ' + t.TAJUK, 'Status: ' + t.STATUS, '', PORTAL_URL].join('\n');
+  const badan = [tajuk, '', 'Tiket: ' + t.NO, 'Jenis: ' + t.JENIS, 'Lokasi: ' + t.LOKASI, 'Masalah: ' + String(t.TAJUK).replace(/\s+/g, ' '), 'Status: ' + t.STATUS, '', PORTAL_URL].join('\n');
   Array.from(new Set(kepada.map(e => String(e || '').trim().toLowerCase()).filter(e => /^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(e)))).forEach(to => {
     try { MailApp.sendEmail({to, name:'eSelenggara ITU', subject:(t.JENIS === 'Kecemasan' ? '[KECEMASAN] ' : '') + tajuk + ': ' + t.NO, body:badan}); }
     catch (e) { console.warn('E-mel gagal: ' + t.NO); }
