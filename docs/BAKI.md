@@ -6,7 +6,8 @@ Dikemas kini 22 Disember 2026. Versi semasa: PWA 1.6.0, backend 1.6.1. Tanda `[x
 
 Aktif sejak 22 Disember 2026. Mesej ujian ke nombor pentadbir sudah sampai. Yang tinggal:
 
-- [ ] Pastikan bos dan staf menerima WhatsApp semasa ujian di bahagian 2. Setakat ini belum ada mesej dihantar kepada mereka.
+- [x] WhatsApp tiket baharu kepada bos: dihantar dan diterima.
+- [ ] Selepas bos agih, pastikan staf yang ditugaskan menerima "Tugasan baharu untuk anda", dan staf lain serta Pentadbir ICT menerima versi makluman.
 - [ ] Semak pelan Free pada 22 Januari 2027 (tarikh yang tertera dalam Fonnte): adakah kuota 1,000 mesej diperbaharui sendiri?
 - Berterusan: telefon ITU perlu hidup dan ada internet. Jika status dalam Fonnte bukan `connect`, sambung semula dengan QR. E-mel kekal sebagai sandaran.
 
@@ -14,7 +15,7 @@ Aktif sejak 22 Disember 2026. Mesej ujian ke nombor pentadbir sudah sampai. Yang
 
 Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah diuji. Yang belum:
 
-- [ ] Bos log masuk dan agih tiket ujian `SEL-2026-0001`.
+- [ ] Bos log masuk dan agih tiket ujian `SEL-2026-0002` ([UJIAN] Aircond tidak sejuk).
 - [ ] Staf log masuk, mula kerja dan hantar bukti siap.
 - [ ] Bos sahkan selesai.
 - [ ] Pengarah log masuk dan lihat Ringkasan.
@@ -23,7 +24,7 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 
 ## 3. Sebelum pengumuman
 
-- [ ] Buang tiket ujian `SEL-2026-0001`: barisnya dalam `TIKET`, `SEJARAH`, `ALAT_GANTI` dan `SEBUT_HARGA`, serta gambarnya dalam folder Drive.
+- [ ] Buang tiket ujian `SEL-2026-0001` dan `SEL-2026-0002`: barisnya dalam `TIKET`, `SEJARAH`, `ALAT_GANTI` dan `SEBUT_HARGA`, serta gambarnya dalam folder Drive.
 - [ ] Buang jadual ujian, jika ada.
 - [ ] Edarkan [manual pengguna](Manual-eSelenggara-ITU.pdf).
 
