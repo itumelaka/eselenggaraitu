@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.5.0';
+const VERSI_API = '1.5.1';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -224,7 +224,7 @@ function cipta_(u, d) {
     return o;
   });
   makluman_(t, 'Tiket baharu', emelBos_().concat(u.emel));
-  waBos_(t, 'Tiket baharu');
+  waBos_(t, '🔔', 'Tiket baharu', ['Pelapor: ' + waNama_(t.PELAPOR) + ', ' + waMasa_(t.DICIPTA)], t.JENIS === 'Kecemasan' ? 'Sila agihkan staf sekarang' : 'Pilih staf dan tekan *Agih tugas*');
   return t.NO;
 }
 /* Satu pintu untuk semua perubahan status: kunci, semak versi, semak status asal, tulis, log. */
@@ -255,7 +255,7 @@ function agih_(u, d) {
     t.STAF = p.ID; log_(t.NO, u.nama, 'Diagih kepada ' + p.NAMA);
   });
   makluman_(t, 'Tugasan untuk ' + p.NAMA, [p.EMEL]);
-  waStaf_(t, 'Tugasan baharu untuk anda');
+  waStaf_(t, '🔧', 'Tugasan baharu untuk anda', [], t.STATUS === ST.BAHARU ? 'Tekan *Mula kerja* bila sampai' : 'Buka tiket dan sambung kerja ini');
   return true;
 }
 function mula_(u, d) {
@@ -284,14 +284,15 @@ function siap_(u, d) {
     log_(t.NO, u.nama, 'Kerja siap, menunggu pengesahan', nota);
   });
   makluman_(t, 'Kerja siap, perlu disahkan', emelBos_());
-  waBos_(t, 'Kerja siap, perlu disahkan');
+  waBos_(t, '✅', 'Kerja siap, perlu disahkan', ['Disiapkan: ' + waNama_(namaStaf_(t.STAF))].concat(
+    +t.KOS_ALAT ? 'Kos alat ganti: ' + waRM_(t.KOS_ALAT) : [], +t.KOS_KONTRAKTOR ? 'Kos kontraktor: ' + waRM_(t.KOS_KONTRAKTOR) : []), 'Semak gambar dan tekan *Sahkan selesai*');
   return true;
 }
 function kontraktor_(u, d) {
   const sebab = teks_(d.sebab, 5, 800);
   const t = ubah_(u, d, [ST.TINDAKAN], t => { perluPetugas_(u, t); t.STATUS = ST.PERLU; t.JALAN = 'KONTRAKTOR'; log_(t.NO, u.nama, 'Perlu kontraktor luar', sebab); });
   makluman_(t, 'Perlu kontraktor luar', emelBos_());
-  waBos_(t, 'Perlu kontraktor luar');
+  waBos_(t, '👷', 'Perlu kontraktor luar', ['Diminta oleh: ' + waNama_(namaStaf_(t.STAF)), 'Sebab: ' + waTeks_(sebab, 200)], 'Semak sebut harga dan tekan *Luluskan*');
   return true;
 }
 function sebutHarga_(u, d) {
@@ -335,7 +336,7 @@ function pulang_(u, d) {
   perluBos_(u); const sebab = teks_(d.sebab, 5, 800);
   const t = ubah_(u, d, [ST.SEMAK], t => { t.STATUS = t.JALAN === 'KONTRAKTOR' ? ST.KONTRAKTOR : ST.TINDAKAN; t.SIAP = ''; log_(t.NO, u.nama, 'Dipulangkan untuk dibaiki semula', sebab); });
   makluman_(t, 'Kerja dipulangkan', [emelStaf_(t.STAF)]);
-  waStaf_(t, 'Kerja dipulangkan, perlu dibuat semula');
+  waStaf_(t, '🔁', 'Kerja dipulangkan', ['Sebab: ' + waTeks_(sebab, 200)], 'Baiki semula, kemudian tekan *Hantar untuk pengesahan*');
   return true;
 }
 function batal_(u, d) {
@@ -405,11 +406,12 @@ function jadualHarian() {
     });
     return out;
   });
-  baru.forEach(t => { makluman_(t, 'Kerja berjadual hari ini', [emelStaf_(t.STAF)]); waStaf_(t, 'Kerja berjadual hari ini'); });
+  baru.forEach(t => { makluman_(t, 'Kerja berjadual hari ini', [emelStaf_(t.STAF)]); waStaf_(t, '📅', 'Kerja berjadual hari ini', [], 'Tekan *Mula kerja* bila sampai'); });
 }
 
 /* ---------- Makluman ---------- */
 function emelBos_() { return pasukan_().filter(p => p.PERANAN === 'BOS').map(p => p.EMEL); }
+function namaStaf_(id) { const p = pasukan_().find(x => x.ID === id); return p ? p.NAMA : ''; }
 function emelStaf_(id) { const p = pasukan_().find(x => x.ID === id); return p ? p.EMEL : ''; }
 function makluman_(t, tajuk, kepada) {
   const badan = [tajuk, '', 'Tiket: ' + t.NO, 'Jenis: ' + t.JENIS, 'Lokasi: ' + t.LOKASI, 'Masalah: ' + String(t.TAJUK).replace(/\s+/g, ' '), 'Status: ' + t.STATUS, '', PORTAL_URL].join('\n');
@@ -423,13 +425,20 @@ function telefon_(v) {
   const n = String(v === undefined || v === null ? '' : v).replace(/\D/g, ''), t = n.startsWith('60') ? n : n.startsWith('0') ? '6' + n : '60' + n;
   return /^601\d{8,9}$/.test(t) ? t : '';
 }
-function waBos_(t, tajuk) { wa_(t, tajuk, pasukan_().filter(p => p.PERANAN === 'BOS')); }
-function waStaf_(t, tajuk) { wa_(t, tajuk, pasukan_().filter(p => p.ID === t.STAF)); }
-function wa_(t, tajuk, orang) {
+// Buang aksara format WhatsApp dan pemboleh ubah Fonnte ({nama}) daripada teks pengguna.
+function waTeks_(v, max) { const s = String(v === undefined || v === null ? '' : v).replace(/[*_~`{}]/g, '').replace(/\s+/g, ' ').replace(/^[\s>#-]+/, '').trim(); return s.length > max ? s.slice(0, max - 1) + '…' : s; }
+function waNama_(v) { return waTeks_(v, 60).replace(/\s+(bin|binti|a\/[lp])\s.*$/i, '').toLowerCase().replace(/(^|[\s.'@-])([a-z])/g, (_, a, b) => a + b.toUpperCase()); }
+function waMasa_(d) { const k = new Date(d.getTime() + 288e5), j = k.getUTCHours(); return (j % 12 || 12) + ':' + String(k.getUTCMinutes()).padStart(2, '0') + (j < 12 ? ' pagi' : j < 14 ? ' tengah hari' : j < 19 ? ' petang' : ' malam'); }
+function waRM_(n) { return 'RM ' + (+n || 0).toFixed(2); }
+function waBos_(t, tanda, tajuk, butir, arahan) { wa_(pasukan_().filter(p => p.PERANAN === 'BOS'), t, tanda, tajuk, butir, arahan); }
+function waStaf_(t, tanda, tajuk, butir, arahan) { wa_(pasukan_().filter(p => p.ID === t.STAF), t, tanda, tajuk, butir, arahan); }
+function wa_(orang, t, tanda, tajuk, butir, arahan) {
   try {
     const ke = Array.from(new Set(orang.map(p => telefon_(p.TELEFON)).filter(Boolean)));
     if (!ke.length) return;
-    const r = fonnte_(ke, [(t.JENIS === 'Kecemasan' ? '🚨 KECEMASAN: ' : '') + tajuk, t.NO, 'Lokasi: ' + t.LOKASI, 'Masalah: ' + String(t.TAJUK).replace(/\s+/g, ' '), PORTAL_URL].join('\n'));
+    const cemas = t.JENIS === 'Kecemasan';
+    const kepala = cemas ? '🚨 *KECEMASAN' + (tajuk === 'Tiket baharu' ? '' : ': ' + tajuk) + '*' : tanda + ' *' + tajuk + '*';
+    const r = fonnte_(ke, [kepala, '*' + waTeks_(t.LOKASI, 80) + '*', waTeks_(t.TAJUK, 90), ''].concat(butir, 'Tiket: ' + t.NO, '', '👉 ' + arahan + ':', PORTAL_URL.replace(/^https:\/\/|\/$/g, '')).join('\n'));
     if (r && r !== 'OK') console.warn('WhatsApp gagal: ' + t.NO + ' ' + r);
   } catch (e) { console.warn('WhatsApp gagal: ' + t.NO); }
 }
