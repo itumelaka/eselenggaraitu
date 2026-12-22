@@ -27,6 +27,8 @@ Jika staf tak dapat baiki sendiri: staf nyatakan sebab, sebut harga direkod, bos
 
 Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos atau harga kontraktor.
 
+**Kalendar:** satu paparan bulanan untuk pasukan dan pengarah (bukan pelapor). Kerja siap ikut tarikh siap, tiket terbuka ikut tarikh dibuka, jadual ikut giliran. Cuti umum, cuti sekolah dan awal bulan Hijrah dibaca dari tab `CUTI` (`TARIKH`, `HINGGA`, `NAMA`, `JENIS`, `NOTA`, `AKTIF`); `JENIS` ialah `Cuti umum`, `Cuti sekolah` atau `Bulan Hijrah`. Senarai awal meliputi 2026 dan 2027 untuk Melaka; tambah tahun baharu terus dalam Sheet.
+
 Pentadbir ICT boleh tambah lokasi dari Papan (butang *Tambah lokasi*). Untuk sembunyikan lokasi, tukar `AKTIF` kepada FALSE dalam tab `LOKASI`.
 
 ## Fail

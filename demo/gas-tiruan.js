@@ -10,7 +10,7 @@
     getRange:(r, c, h, w) => ({
       getValues:() => rows.slice(r - 1, r - 1 + h).map(x => Array.from({length:w}, (_, i) => x[c - 1 + i] === undefined ? '' : x[c - 1 + i])),
       getDisplayValues() { return this.getValues().map(x => x.map(String)); },
-      setValues:v => v.forEach((x, i) => x.forEach((y, j) => { rows[r - 1 + i][c - 1 + j] = sel(y); }))
+      setValues:v => v.forEach((x, i) => x.forEach((y, j) => { (rows[r - 1 + i] = rows[r - 1 + i] || [])[c - 1 + j] = sel(y); }))
     })
   });
   const uuid = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));

@@ -148,3 +148,18 @@ test('WhatsApp: format mesej, input pelapor dibersihkan, butang yang disebut wuj
   for (const [h, r] of [[16,'12:05 pagi'], [23,'7:05 pagi'], [4,'12:05 tengah hari'], [6,'2:05 petang'], [12,'8:05 malam']]) A.equal(c.waMasa_(new Date(Date.UTC(2026, 0, 1, h, 5))), r);
   A.equal(c.waNama_('PN. NIRMALA DEVI A/P PAMAYA'), 'Pn. Nirmala Devi');
 });
+test('kalendar: cuti hanya untuk pasukan, baris rosak diabaikan, isiCuti sekali sahaja', () => {
+  c.isiCuti(); const n = c.TIRUAN.db.s.CUTI.length; c.isiCuti(); A.equal(c.TIRUAN.db.s.CUTI.length, n);
+  A.equal(ok('b', 'data').cuti.length, n - 1); A.equal(ok('s1', 'data').cuti.length, n - 1); A.equal(ok('d', 'data').cuti.length, n - 1);
+  const p = ok('p', 'data'); A.deepEqual([p.cuti, p.jadual, p.pasukan], [[], [], []]);
+  c.TIRUAN.db.s.CUTI.push(['esok','','Salah','Cuti umum','',true], ['2026-02-02','2026-02-01','Terbalik','Cuti umum','',true], ['2026-02-02','','Jenis lain','Pesta','',true], ['2026-02-02','','Dipadam','Cuti umum','',false], [vm.runInContext("new Date('2026-02-02T16:00:00Z')", c),'','Dari Sheet','cuti umum','',true]);
+  const x = ok('b', 'data').cuti; A.equal(x.length, n); A.equal(x[n - 1].dari, '2026-02-03');
+  A.ok(x.every(z => !isNaN(Date.parse(z.dari)) && new Date(z.dari + 'T00:00:00Z').toISOString().slice(0, 10) === z.dari));
+});
+test('kalendar: tambah jadual hanya bos dan pentadbir ICT', () => {
+  const j = {kerja:'Cuci tangki', lokasi:'Reban A', kategori:'Elektrik', kekerapan:'m1', tarikh:'2026-12-31', staf:'S1'};
+  for (const w of ['s1','g','p','d']) { no(w, 'jadual', j, 'FORBIDDEN'); no(w, 'jadualPadam', {id:'x'}, 'FORBIDDEN'); }
+  ok('b', 'jadual', j); ok('a', 'jadual', j);
+  for (const t of ['2026-02-30','31/12/2026','2026-12-31<b>','',null]) no('b', 'jadual', {...j, tarikh:t}, 'INPUT');
+  no('b', 'jadual', {...j, kekerapan:'w0'}, 'INPUT');
+});

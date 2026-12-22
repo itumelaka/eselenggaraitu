@@ -126,6 +126,60 @@ function jadual() {
     return `<div class="j"><span><b>${fd(j.tarikh)}</b><br><small>${n < 0 ? `<span class="c k">Lewat ${-n} hari</span>` : n < 2 ? masa(j.tarikh) : HARI[parse(j.tarikh).getDay()] + ', ' + n + ' hari lagi'}</small></span><span><b>${esc(j.kerja)}</b><br><small>${esc(j.lokasi)} · ${FREQ[j.kekerapan]} · ${esc(j.namaStaf)}</small></span><span>${t ? `<button class="btn g" data-t="${esc(t.no)}">Lihat tiket</button> ` : ''}${bos() && !t ? `<button class="btn g" data-j="${esc(j.id)}">Ubah</button>` : ''}</span></div>`;
   }).join('') || `<p class="none">${bos() ? 'Belum ada jadual. Tekan Tambah jadual untuk tetapkan kerja dan kekerapannya.' : 'Bos belum menetapkan jadual.'}</p>`);
 }
+/* ---------- Kalendar ----------
+   Siap ikut tarikh siap, tiket terbuka ikut tarikh dibuka, jadual ikut giliran. Giliran selepas yang terdekat hanya jangkaan,
+   kerana pelayan mengira tarikh sebenar selepas bos sahkan. */
+const BULAN = ['Januari','Februari','Mac','April','Mei','Jun','Julai','Ogos','September','Oktober','November','Disember'];
+const JK = {k:'Kecemasan', b:'Perlu tindakan', j:'Dijadualkan', s:'Siap'};
+let bulan = null;
+function giliran(s, f, n) {
+  const d = parse(s), k = +f.slice(1) * n; if (f[0] === 'w') { d.setDate(d.getDate() + 7 * k); return day(d); }
+  const h = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + k); d.setDate(Math.min(h, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return day(d);
+}
+function kerjaKalendar(dari, hingga) {
+  const m = {}, kini = kiniMY(), isi = (h, x) => { if (h >= dari && h <= hingga) (m[h] = m[h] || []).push(x); };
+  D.tiket.forEach(t => {
+    if (t.status === 'Batal') return; if (!buka(t)) return isi(hariMY(t.siap || t.disahkan || t.dicipta), {k:'s', t, tajuk:t.tajuk});
+    const h = hariMY(t.dicipta); isi(h, {k:t.jenis === 'Kecemasan' ? 'k' : 'b', t, tajuk:t.tajuk, lewat:t.jenis === 'Berjadual' && h < kini && t.status !== 'Menunggu pengesahan'});
+  });
+  D.jadual.forEach(j => {
+    // Jika tiketnya masih terbuka, giliran itu sudah diwakili oleh tiket.
+    for (let n = D.tiket.some(t => t.jadual === j.id && buka(t)) ? 1 : 0; ; n++) { const h = giliran(j.tarikh, j.kekerapan, n); if (h > hingga) break; if (n && h <= kini) continue; isi(h, {k:'j', j, tajuk:j.kerja, lewat:h < kini, jangka:n > 0}); if (!FREQ[j.kekerapan]) break; }
+  });
+  const urut = x => (x.lewat ? 0 : 1) + 'kbjs'.indexOf(x.k) * 2; for (const h in m) m[h].sort((a, b) => urut(a) - urut(b)); return m;
+}
+const kerjaLama = () => { const a = day(bulan); return D.tiket.filter(t => buka(t) && hariMY(t.dicipta) < a); };
+// Tarikh kini sentiasa ikut waktu Malaysia (UTC+8), walaupun jam peranti lain.
+const hariMY = ms => new Date(ms + 8 * H).toISOString().slice(0, 10), kiniMY = () => hariMY(Date.now()), awalBulan = s => { const d = parse(s); return new Date(d.getFullYear(), d.getMonth(), 1); };
+const cutiPada = h => (D.cuti || []).filter(c => c.jenis !== 'hijrah' && c.dari <= h && c.hingga >= h);
+const HIJ = {Muharam:'MUH', Safar:'SAF', Rabiulawal:'RAW', Rabiulakhir:'RAK', Jamadilawal:'JAW', Jamadilakhir:'JAK', Rejab:'REJ', Syaaban:'SYA', Ramadan:'RAM', Syawal:'SYW', Zulkaedah:'ZKH', Zulhijah:'ZHJ'};
+function hijrah(h) {
+  const b = (D.cuti || []).filter(c => c.jenis === 'hijrah' && c.dari <= h).sort((x, y) => x.dari < y.dari ? 1 : -1)[0]; if (!b) return null;
+  const n = Math.round((parse(h) - parse(b.dari)) / 864e5) + 1, [bln, th] = b.nama.split(' '); return n > 30 ? null : {n, bln, th, k:HIJ[bln] || bln.slice(0, 3).toUpperCase()};
+}
+function kalendar() {
+  const hi = kiniMY(); bulan = bulan || awalBulan(hi);
+  const y = bulan.getFullYear(), b = bulan.getMonth(), n = new Date(y, b + 1, 0).getDate(), mula = bulan.getDay(), a1 = day(bulan), a2 = day(new Date(y, b, n)), m = kerjaKalendar(a1, a2), lama = hi >= a1 && hi <= a2 ? kerjaLama() : [], minggu = Math.ceil((mula + n) / 7);
+  const h1 = hijrah(a1), h2 = hijrah(a2), jul = h1 && h2 ? (h1.bln === h2.bln ? h1.bln : h1.bln + (h1.th === h2.th ? '' : ' ' + h1.th) + ' – ' + h2.bln) + ' ' + h2.th + 'H' : '';
+  $('kbulan').innerHTML = `<i>${b + 1}</i> ${BULAN[b]} ${y}`; $('khij').textContent = jul; $('khij').hidden = !jul;
+  const letak = i => { const p = mula + i - 1; return `style="grid-row:${p % 7 + 1};grid-column:${Math.floor(p / 7) + 2}"`; };
+  const petak = i => {
+    const h = day(new Date(y, b, i)), a = m[h] || [], ct = cutiPada(h), um = ct.filter(c => c.jenis === 'umum'), sk = ct.filter(c => c.jenis === 'sekolah'), hj = hijrah(h);
+    const kira = Object.keys(JK).map(k => [k, a.filter(x => x.k === k)]).filter(x => x[1].length), lewat = a.filter(x => x.lewat).length, tambah = bos() && h >= hi, tekan = a.length || ct.length || tambah;
+    const sebut = [`${HARI[parse(h).getDay()]}, ${i} ${BULAN[b]}${h === hi ? ' (hari ini)' : ''}`, ...ct.map(c => c.nama), ...kira.map(([k, x]) => x.length + ' ' + JK[k].toLowerCase()), lewat ? lewat + ' lewat' : '', !a.length && tambah ? 'tambah jadual' : ''].filter(Boolean).join(', ');
+    return `<${tekan ? `button data-hari="${h}" aria-label="${esc(sebut)}"` : 'div'} class="hr${parse(h).getDay() ? '' : ' ahd'}${h === hi ? ' kini' : ''}${um.length ? ' cu' : sk.length ? ' cs' : ''}"${h === hi ? ' aria-current="date"' : ''} ${letak(i)}><b class="no">${i}</b>${hj ? `<small class="hj">${hj.n} <span>${esc(hj.k)}</span></small>` : ''}${um.length ? `<span class="ct">${um.map(c => esc(c.nama) + (c.nota.startsWith('Tertakluk') ? '*' : '')).join(', ')}</span>` : sk.length ? '<span class="ct">Cuti sekolah</span>' : ''}<span class="kps">${a.slice(0, a.length > 2 ? 1 : 2).map(x => `<span class="kp ${x.k}${x.lewat ? ' lw' : ''}${x.jangka ? ' jk' : ''}">${x.lewat ? '<b>Lewat</b> ' : ''}${esc(x.tajuk)}</span>`).join('')}${a.length > 2 ? `<small>+${a.length - 1} lagi</small>` : ''}</span><span class="tks">${kira.map(([k, x]) => `<i class="${k}${x.some(z => z.lewat) ? ' lw' : ''}">${x.length}</i>`).join('')}</span></${tekan ? 'button' : 'div'}>`;
+  };
+  const kosong = Array.from({length:minggu * 7}, (_, p) => p).filter(p => p < mula || p >= mula + n).map(p => `<div class="hr luar" style="grid-row:${p % 7 + 1};grid-column:${Math.floor(p / 7) + 2}"></div>`).join('');
+  const senaraiCuti = (D.cuti || []).filter(c => c.jenis !== 'hijrah' && c.dari <= a2 && c.hingga >= a1).sort((p, q) => p.dari < q.dari ? -1 : 1);
+  $('kal').innerHTML = `${lama.length ? `<button class="btn g lama" data-hari="lama">${lama.length} kerja terbuka dari bulan sebelum ini</button>` : ''}<div class="kal" style="--mg:${minggu}">${HARI.map((h, i) => `<div class="nh h${i}" style="grid-row:${i + 1}"><b>${h}</b><b aria-hidden="true">${['AHD','ISN','SEL','RAB','KHA','JUM','SAB'][i]}</b></div>`).join('')}${kosong}${Array.from({length:n}, (_, i) => petak(i + 1)).join('')}</div>
+  <p class="petunjuk">${Object.entries(JK).map(([k, l]) => `<span><i class="${k}"></i>${l}</span>`).join('')}<span><i class="b lw"></i>Lewat</span><span><i class="cu"></i>Cuti umum</span><span><i class="cs"></i>Cuti sekolah</span><span class="phij">Nombor kecil dalam kotak ialah tarikh Hijrah.</span></p>${senaraiCuti.length ? `<h3>Cuti bulan ini</h3><ul class="cutil">${senaraiCuti.map(c => `<li class="${c.jenis === 'umum' ? 'cu' : 'cs'}"><b>${fd(c.dari)}${c.hingga > c.dari ? ' – ' + fd(c.hingga) : ''}</b><span>${esc(c.nama)}${c.nota ? `<br><small>${c.nota.startsWith('Tertakluk') ? '* ' : ''}${esc(c.nota)}</small>` : ''}</span></li>`).join('')}</ul>` : ''}`;
+}
+function hariKalendar(h) {
+  dibuka = null; if (h === 'lama') return tunjuk(`<h2 id="dh">Kerja terbuka dari bulan sebelum ini</h2><div style="margin-top:14px">${senarai(kerjaLama(), 'Semua sudah selesai.')}</div>`);
+  const a = kerjaKalendar(h, h)[h] || [], hj = hijrah(h), ct = cutiPada(h), bah = (tajuk, x, f) => x.length ? `<h3 style="margin:18px 0 10px">${tajuk}</h3>${x.map(f).join('')}` : '';
+  const jd = ({j, lewat, jangka}) => `<div class="j s"><b>${lewat ? '<span class="c k">Lewat</span>' : jangka ? 'Jangkaan' : 'Giliran'}</b><span>${esc(j.kerja)}<br><small>${esc(j.lokasi)} · ${FREQ[j.kekerapan] || ''} · ${esc(j.namaStaf)}</small></span>${bos() && !jangka ? `<button class="btn g" data-j="${esc(j.id)}">Ubah</button>` : ''}</div>`;
+  tunjuk(`<h2 id="dh">${HARI[parse(h).getDay()]}, ${parse(h).getDate()} ${BULAN[parse(h).getMonth()]} ${parse(h).getFullYear()}</h2>${hj ? `<p class="m">${hj.n} ${esc(hj.bln)} ${esc(hj.th)}H</p>` : ''}${ct.map(c => `<p class="pct ${c.jenis === 'umum' ? 'cu' : 'cs'}"><b>${c.jenis === 'umum' ? 'Cuti umum' : 'Cuti sekolah'}:</b> ${esc(c.nama)}${c.nota ? `<br><small>${esc(c.nota)}</small>` : ''}</p>`).join('')}${bah('Perlu tindakan', a.filter(x => 'kb'.includes(x.k)), x => (x.lewat ? '<span class="c k" style="margin-bottom:6px">Lewat</span>' : '') + baris(x.t))}${bah('Dijadualkan', a.filter(x => x.k === 'j'), jd)}${a.some(x => x.jangka) ? '<p class="m">Tarikh jangkaan boleh berubah. Giliran sebenar dikira selepas bos sahkan kerja sebelumnya.</p>' : ''}${bah('Siap', a.filter(x => x.k === 's'), x => baris(x.t))}${a.length ? '' : '<p class="none" style="margin-top:14px">Tiada kerja pada tarikh ini.</p>'}${bos() && h >= kiniMY() ? `<button class="btn" style="margin-top:20px" data-j="" data-pada="${h}">Tambah selenggara berkala</button>` : ''}`);
+}
 function laporan() {
   const a = $('d1').value, b = $('d2').value;
   if (a && b && a > b) { $('rep').innerHTML = '<p class="none">Tarikh mula mesti sebelum tarikh akhir.</p>'; return; }
@@ -191,8 +245,8 @@ async function kecil(f) {
   for (const max of [1280, 960, 640]) { const k = Math.min(1, max / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height); const s = c.toDataURL('image/jpeg', .76).split(',')[1]; if (s.length < 1300000) return {mime:'image/jpeg', base64:s}; }
   throw Error('Gambar terlalu besar.');
 }
-function borangJadual(id) {
-  dibuka = null; const j = D.jadual.find(x => x.id === id) || {kerja:'', kekerapan:'m1', tarikh:day(Date.now() + 864e5 * 7)};
+function borangJadual(id, pada) {
+  dibuka = null; const j = D.jadual.find(x => x.id === id) || {kerja:'', kekerapan:'m1', tarikh:pada || day(Date.now() + 864e5 * 7)};
   tunjuk(`<h2 id="dh" style="margin-bottom:16px">${j.id ? 'Ubah jadual' : 'Tambah jadual'}</h2><form id="jf"><label for="jn">Kerja<input id="jn" required minlength="3" maxlength="90" value="${esc(j.kerja)}" placeholder="Contoh: servis aircond"></label><div class="f"><label for="jl">Lokasi<select id="jl">${opts(sama(D.lokasi.map(l => l.nama)), j.lokasi)}</select></label><label for="jc">Kategori<select id="jc">${opts(sama(D.kategori), j.kategori)}</select></label><label for="jq">Kekerapan<select id="jq">${opts(Object.entries(FREQ), j.kekerapan)}</select></label><label for="jd">Tarikh ${j.id ? 'seterusnya' : 'pertama'}<input id="jd" type="date" required value="${esc(j.tarikh)}"></label><label for="jw">Staf<select id="jw">${stafOpts(j.staf)}</select></label></div><button class="btn">Simpan</button> ${j.id ? '<button type="button" class="btn bad" id="jx">Padam</button>' : ''}<p class="err" id="err" role="alert" style="margin-top:10px"></p></form>`);
   $('jf').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => { await api('jadual', {id:j.id || '', kerja:v('jn'), lokasi:$('jl').value, kategori:$('jc').value, kekerapan:$('jq').value, tarikh:$('jd').value, staf:$('jw').value}); await muat(); $('dlg').close(); toast('Jadual disimpan.'); }); };
   if ($('jx')) $('jx').onclick = e => buat(e.target, async () => { await api('jadualPadam', {id:j.id}); await muat(); $('dlg').close(); toast('Jadual dipadam.', () => buat(null, async () => { await api('jadualPadam', {id:j.id, pulih:true}); await muat(); })); });
@@ -205,7 +259,7 @@ function borangLokasi() {
 }
 
 /* ---------- Navigasi ---------- */
-const TAB = {ringkas:'Ringkasan', papan:'Papan', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','tiket','jadual','laporan','lapor'] : pantau() ? ['ringkas','papan','tiket','jadual','laporan'] : staf() ? ['papan','tiket','jadual','lapor'] : ['lapor','tiket'];
+const TAB = {ringkas:'Ringkasan', papan:'Papan', kalendar:'Kalendar', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','kalendar','tiket','jadual','laporan','lapor'] : pantau() ? ['ringkas','papan','kalendar','tiket','jadual','laporan'] : staf() ? ['papan','kalendar','tiket','jadual','lapor'] : ['lapor','tiket'];
 const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), pandangan = () => { const a = izin(), h = location.hash.slice(1); return !D ? 'masuk' : a.includes(h) ? h : a[0]; };
 let isian = '', kini = '', menunggu = false, sambutT;
 // Tukar halaman dengan pudar silang. Masuk ke papan selepas log masuk dapat pudar yang lebih panjang.
@@ -225,7 +279,7 @@ function lukisTerus() {
     const [s1, s2, s3] = [$('fl').value, $('loc').value, $('cat').value]; $('fl').innerHTML = '<option value="">Semua lokasi</option>' + g; $('loc').innerHTML = '<option value="">Pilih lokasi</option>' + g; $('cat').innerHTML = '<option value="">Pilih kategori</option>' + opts(sama(D.kategori)); $('fl').value = s1; $('loc').value = s2; $('cat').value = s3;
   }
   $('nav').innerHTML = a.map(k => `<a href="#${k}" ${k === x ? 'aria-current="page"' : ''}>${k === 'tiket' && !bos() && !pantau() ? (staf() ? 'Tugas' : 'Tiket saya') : TAB[k]}</a>`).join('');
-  for (const k in TAB) $(k).hidden = k !== x; ({ringkas, papan, tiket, jadual, laporan, lapor() {}})[x]();
+  for (const k in TAB) $(k).hidden = k !== x; ({ringkas, papan, kalendar, tiket, jadual, laporan, lapor() {}})[x]();
 }
 const pergi = h => location.hash === '#' + h ? lukis() : location.hash = h, tapis = (s, j, l) => { $('fs').value = s; $('fj').value = j; $('fl').value = l; $('q').value = ''; pergi('tiket'); };
 $('fs').innerHTML = opts([['buka','Belum selesai'],['','Semua'],['agih','Belum diagih'],['luar','Kontraktor luar'],...sama(['Baharu','Dalam tindakan','Perlu kontraktor','Kerja kontraktor','Menunggu pengesahan','Selesai','Batal'])]);
@@ -235,7 +289,8 @@ $('google').onclick = e => buat(e.target, masuk); $('keluar').onclick = () => { 
 $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak').hidden = true; $('hok').onclick = () => $('hasil').close(); $('dlg').onclose = () => { dibuka = null; };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-t]'); if (!b) return; const d = b.dataset;
-  if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi();
+  if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j, d.pada); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi(); else if ('hari' in d) hariKalendar(d.hari);
+  else if ('bln' in d) { bulan = +d.bln ? new Date(bulan.getFullYear(), bulan.getMonth() + +d.bln, 1) : null; if (bulan && (bulan.getFullYear() < 2020 || bulan.getFullYear() > 2099)) bulan = null; kalendar(); if (!TENANG.matches) $('kal').animate({opacity:[0, 1]}, {duration:420, easing:'ease'}); }
   else if ('lapor' in d) { $('dlg').close(); pergi('lapor'); $('loc').value = d.lapor; }
   else if ('f' in d) { if (d.f === 'J') return pergi('jadual'); const [s, j] = d.f.split('|'); tapis(s, j, ''); }
   else if ('at' in d) { $('alat').insertAdjacentHTML('beforeend', alatBaris()); $('alat').lastElementChild.querySelector('input').focus(); } else if ('ax' in d) b.closest('.alat').remove();

@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.5.1';
+const VERSI_API = '1.6.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -16,6 +16,7 @@ const TAB = {
   KATEGORI:['NAMA','AKTIF'],
   PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF','TELEFON'],
   PELAPOR:['NAMA','EMEL','AKTIF'],
+  CUTI:['TARIKH','HINGGA','NAMA','JENIS','NOTA','AKTIF'],
   AUDIT:['MASA','EMEL','TINDAKAN','BUTIRAN']
 };
 const RALAT = ['REQUEST','SESSION','ACCOUNT','CLAIMS','CODE','FORBIDDEN','INPUT','CONFLICT','RATE','PHOTO','STATE','CONFIG','ADA'];
@@ -98,6 +99,7 @@ function wang_(v, max) {
 function aktif_(v) { return v === true || /^(true|ya|yes|1|aktif)$/i.test(String(v).trim()); }
 function ms_(v) { return v instanceof Date && isFinite(v.getTime()) ? v.getTime() : null; }
 function hari_(v) { return Utilities.formatDate(v, 'Asia/Kuala_Lumpur', 'yyyy-MM-dd'); }
+function hariSah_(s) { const m = /^(20\d\d)-(\d\d)-(\d\d)$/.exec(s); return !!m && new Date(Date.UTC(+m[1], m[2] - 1, +m[3])).toISOString().slice(0, 10) === s; }  // tolak 30 Februari
 function tarikh_(v) { return v instanceof Date ? hari_(v) : String(v || ''); }
 
 /* ---------- Identiti ---------- */
@@ -173,7 +175,13 @@ function data_(u) {
     lokasi:baca_('LOKASI').filter(l => aktif_(l.AKTIF)).map(l => ({nama:l.NAMA, kumpulan:l.KUMPULAN})),
     kategori:baca_('KATEGORI').filter(k => aktif_(k.AKTIF)).map(k => k.NAMA),
     pasukan:ahli ? semua.filter(p => aktif_(p.AKTIF) && ['STAF','GANTI'].includes(p.PERANAN)).map(p => ({id:p.ID, nama:p.NAMA, peranan:p.PERANAN, adaEmel:Boolean(p.EMEL)})) : [],
-    jadual:ahli ? baca_('JADUAL').filter(j => aktif_(j.AKTIF)).map(j => ({id:j.ID, kerja:j.KERJA, lokasi:j.LOKASI, kategori:j.KATEGORI, kekerapan:j.KEKERAPAN, tarikh:tarikh_(j.TARIKH_SETERUSNYA), staf:j.STAF, namaStaf:nama[j.STAF] || ''})) : []};
+    jadual:ahli ? baca_('JADUAL').filter(j => aktif_(j.AKTIF)).map(j => ({id:j.ID, kerja:j.KERJA, lokasi:j.LOKASI, kategori:j.KATEGORI, kekerapan:j.KEKERAPAN, tarikh:tarikh_(j.TARIKH_SETERUSNYA), staf:j.STAF, namaStaf:nama[j.STAF] || ''})) : [], cuti:ahli ? cuti_() : []};
+}
+/* Kalendar: cuti umum, cuti sekolah dan awal bulan Hijrah dari tab CUTI. Baris yang tarikhnya salah diabaikan. */
+function cuti_() {
+  const jenis = {'cuti umum':'umum', 'cuti sekolah':'sekolah', 'bulan hijrah':'hijrah'}, sah = hariSah_;
+  return baca_('CUTI').filter(c => aktif_(c.AKTIF)).map(c => ({dari:tarikh_(c.TARIKH).trim(), hingga:tarikh_(c.HINGGA).trim() || tarikh_(c.TARIKH).trim(), nama:String(c.NAMA).slice(0, 90), jenis:jenis[String(c.JENIS).trim().toLowerCase()], nota:String(c.NOTA).slice(0, 200)}))
+    .filter(c => c.jenis && c.nama && sah(c.dari) && sah(c.hingga) && c.dari <= c.hingga).slice(0, 500);
 }
 function gambar_(u, d) {
   const t = baca_('TIKET').find(x => x.NO === d.no);
@@ -361,7 +369,7 @@ function jadualSeterusnya_(id) {
 function simpanJadual_(u, d) {
   perluBos_(u);
   const o = {KERJA:teks_(d.kerja, 3, 90), KEKERAPAN:d.kekerapan, TARIKH_SETERUSNYA:d.tarikh, AKTIF:true};
-  if (!KEKERAPAN.includes(d.kekerapan) || typeof d.tarikh !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(d.tarikh) || isNaN(Date.parse(d.tarikh + 'T00:00:00Z'))) throw Error('INPUT');
+  if (!KEKERAPAN.includes(d.kekerapan) || typeof d.tarikh !== 'string' || !hariSah_(d.tarikh)) throw Error('INPUT');
   o.STAF = stafSah_(d.staf).ID;
   kunci_(() => {
     o.LOKASI = pilihan_('LOKASI', d.lokasi); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
@@ -471,4 +479,104 @@ function sediakan() {
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'jadualHarian').forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('jadualHarian').timeBased().everyDays(1).atHour(7).inTimezone('Asia/Kuala_Lumpur').create();
   console.log('Siap. Baki kuota e-mel hari ini: ' + MailApp.getRemainingDailyQuota() + (p.getProperty('GOOGLE_CLIENT_SECRET') ? '' : '. GOOGLE_CLIENT_SECRET belum diisi.'));
+}
+
+/* Jalankan SEKALI selepas `sediakan`: isi tab CUTI yang masih kosong. Selepas itu ubah terus dalam Sheet.
+   Cuti umum: jadual rasmi BKPP, JPM (persekutuan dan negeri Melaka). Cuti sekolah: Kalendar Akademik KPM, Kumpulan B.
+   Bulan Hijrah: takwim 1447H dan 1448H Jabatan Mufti Melaka; 1449H ikut takwim JAKIM seperti disalin kalendarhijrah.my (semak semula bila takwim Melaka keluar).
+   Format: mula|hingga|nama|nota. B = anak bulan, T = tertakluk, G = cuti ganti. */
+function isiCuti() {
+  if (baca_('CUTI').length) return console.log('Tab CUTI sudah berisi. Tiada perubahan.');
+  const nota = {B:'Tertakluk kepada pengisytiharan anak bulan', T:'Tertakluk kepada perubahan', G:'Cuti ganti kerana cuti asal jatuh pada hari Ahad. Sahkan dengan pekeliling semasa.'};
+  const data = {'Cuti umum':[
+    '2026-01-01||Tahun Baharu',
+    '2026-02-17||Tahun Baharu Cina',
+    '2026-02-18||Tahun Baharu Cina (hari kedua)',
+    '2026-02-20||Hari Pengisytiharan Tarikh Kemerdekaan',
+    '2026-03-21||Hari Raya Puasa|B',
+    '2026-03-22||Hari Raya Puasa (hari kedua)|B',
+    '2026-03-23||Hari Raya Puasa (hari ketiga)|B',
+    '2026-05-01||Hari Pekerja',
+    '2026-05-27||Hari Raya Qurban|B',
+    '2026-05-31||Hari Wesak',
+    '2026-06-01||Hari Keputeraan Yang di-Pertuan Agong',
+    '2026-06-02||Cuti ganti Hari Wesak|G',
+    '2026-06-17||Awal Muharam (Maal Hijrah)',
+    '2026-08-24||Hari Jadi Yang di-Pertua Negeri Melaka',
+    '2026-08-25||Maulidur Rasul',
+    '2026-08-31||Hari Kebangsaan',
+    '2026-09-16||Hari Malaysia',
+    '2026-11-08||Hari Deepavali|T',
+    '2026-11-09||Cuti ganti Hari Deepavali|G',
+    '2026-12-25||Hari Krismas',
+    '2027-01-01||Tahun Baharu',
+    '2027-02-06||Tahun Baharu Cina',
+    '2027-02-07||Tahun Baharu Cina (hari kedua)',
+    '2027-02-08||Cuti ganti Tahun Baharu Cina|G',
+    '2027-02-20||Hari Pengisytiharan Tarikh Kemerdekaan',
+    '2027-03-10||Hari Raya Puasa|B',
+    '2027-03-11||Hari Raya Puasa (hari kedua)|B',
+    '2027-03-12||Hari Raya Puasa (hari ketiga)|B',
+    '2027-05-01||Hari Pekerja',
+    '2027-05-17||Hari Raya Qurban|B',
+    '2027-05-20||Hari Wesak',
+    '2027-06-06||Awal Muharam (Maal Hijrah)',
+    '2027-06-07||Hari Keputeraan Yang di-Pertuan Agong',
+    '2027-06-08||Cuti ganti Awal Muharam|G',
+    '2027-08-15||Maulidur Rasul',
+    '2027-08-16||Cuti ganti Maulidur Rasul|G',
+    '2027-08-24||Hari Jadi Yang di-Pertua Negeri Melaka',
+    '2027-08-31||Hari Kebangsaan',
+    '2027-09-16||Hari Malaysia',
+    '2027-10-28||Hari Deepavali|T',
+    '2027-12-25||Hari Krismas'], 'Cuti sekolah':[
+    '2026-01-01|2026-01-11|Cuti sebelum sesi 2026 bermula',
+    '2026-02-16||Cuti tambahan KPM, Tahun Baharu Cina',
+    '2026-02-19|2026-02-20|Cuti tambahan KPM, Tahun Baharu Cina',
+    '2026-03-19|2026-03-20|Cuti tambahan KPM, Hari Raya Puasa',
+    '2026-03-21|2026-03-29|Cuti penggal 1',
+    '2026-05-23|2026-06-07|Cuti pertengahan tahun',
+    '2026-08-29|2026-09-06|Cuti penggal 2',
+    '2026-11-10||Cuti tambahan KPM, Hari Deepavali',
+    '2026-12-05|2026-12-31|Cuti akhir persekolahan',
+    '2027-01-01|2027-01-03|Cuti sebelum sesi 2027 bermula',
+    '2027-02-05||Cuti tambahan KPM, Tahun Baharu Cina',
+    '2027-02-09|2027-02-12|Cuti tambahan KPM, Tahun Baharu Cina',
+    '2027-03-06|2027-03-14|Cuti penggal 1',
+    '2027-05-18|2027-05-19|Cuti tambahan KPM, Hari Raya Qurban',
+    '2027-05-21||Cuti tambahan KPM, Hari Wesak',
+    '2027-05-22|2027-06-06|Cuti pertengahan tahun',
+    '2027-08-28|2027-09-05|Cuti penggal 2',
+    '2027-10-27||Cuti tambahan KPM, Hari Deepavali',
+    '2027-10-29||Cuti tambahan KPM, Hari Deepavali',
+    '2027-12-04|2027-12-31|Cuti akhir persekolahan'], 'Bulan Hijrah':[
+    '2025-12-22||Rejab 1447',
+    '2026-01-20||Syaaban 1447',
+    '2026-02-19||Ramadan 1447',
+    '2026-03-21||Syawal 1447',
+    '2026-04-19||Zulkaedah 1447',
+    '2026-05-18||Zulhijah 1447',
+    '2026-06-17||Muharam 1448',
+    '2026-07-16||Safar 1448',
+    '2026-08-14||Rabiulawal 1448',
+    '2026-09-13||Rabiulakhir 1448',
+    '2026-10-12||Jamadilawal 1448',
+    '2026-11-11||Jamadilakhir 1448',
+    '2026-12-11||Rejab 1448',
+    '2027-01-10||Syaaban 1448',
+    '2027-02-08||Ramadan 1448|B',
+    '2027-03-10||Syawal 1448|B',
+    '2027-04-09||Zulkaedah 1448',
+    '2027-05-08||Zulhijah 1448|B',
+    '2027-06-06||Muharam 1449',
+    '2027-07-06||Safar 1449',
+    '2027-08-04||Rabiulawal 1449',
+    '2027-09-02||Rabiulakhir 1449',
+    '2027-10-02||Jamadilawal 1449',
+    '2027-10-31||Jamadilakhir 1449',
+    '2027-11-30||Rejab 1449',
+    '2027-12-29||Syaaban 1449']};
+  const baris = Object.keys(data).flatMap(j => data[j].map(x => { const [a, b, n, k] = x.split('|'); return [a, b, n, j, nota[k] || '', true].map(sel_); }));
+  buku_().getSheetByName('CUTI').getRange(2, 1, baris.length, TAB.CUTI.length).setValues(baris);
+  console.log(baris.length + ' baris cuti diisi.');
 }

@@ -35,7 +35,7 @@
     const img = siap ? 'c' + n : ''; if (img) T.files[img] = Utilities.newBlob(G, 'image/png');
     s.TIKET.push([no, new Date(at), jenis, lok, kat, tajuk, ket, jd ? 'Jadual' : 'Pelapor Contoh', jd ? '' : 'pelapor@gmail.com', st, status, status !== 'Baharu' ? new Date(at + h * .1 * H) : '', siap ? new Date(at + h * .2 * H) : '', status === 'Selesai' ? new Date(at + h * .22 * H) : '', luar ? 'KONTRAKTOR' : 'DALAMAN', luar && luar[2] ? luar[0] : '', luar && luar[2] ? luar[1] : '', luar && luar[2] ? luar[2] : '', luar && luar[2] ? 'INV-001' : '', kos, '', '', img, 1]);
   });
-  jadualHarian();
+  isiCuti(); jadualHarian();
   const E = {bos:'bos@dvs.gov.my', admin:'ict@gmail.com', pantau:'pengarah@dvs.gov.my', s1:'s1@gmail.com', g1:'g1@gmail.com', lapor:'pelapor@gmail.com'};
   g.DEMO = {tanpaCetak:true, siapa:'bos', token() { return sesiBaru_(E[this.siapa]); }, async panggil(r) { await new Promise(f => setTimeout(f, 450)); return JSON.parse(doPost({postData:{length:9, contents:JSON.stringify(r)}})); }};
 })(window);
