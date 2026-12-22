@@ -175,9 +175,17 @@ function borangJadual(id) {
 
 /* ---------- Navigasi ---------- */
 const TAB = {papan:'Papan', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','tiket','jadual','laporan','lapor'] : staf() ? ['papan','tiket','jadual','lapor'] : ['lapor','tiket'];
-let isian = '';
+const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), pandangan = () => { const a = izin(), h = location.hash.slice(1); return !D ? 'masuk' : a.includes(h) ? h : a[0]; };
+let isian = '', kini = '', menunggu = false, sambutT;
+// Tukar halaman dengan pudar silang. Masuk ke papan selepas log masuk dapat pudar yang lebih panjang.
 function lukis() {
-  const ada = !!D; $('masuk').hidden = ada; $('keluar').hidden = !ada || !!DEMO; $('segar').hidden = !ada || !!DEMO; $('nav').hidden = !ada;
+  const p = pandangan(), dulu = kini, ganti = () => { if (dulu !== p) scrollTo(0, 0); lukisTerus(); }; kini = p;
+  if (dulu === 'masuk' && p !== 'masuk') { document.body.classList.add('sambut'); clearTimeout(sambutT); sambutT = setTimeout(() => document.body.classList.remove('sambut'), 2000); }
+  if (!dulu || dulu === p || !document.startViewTransition || TENANG.matches || document.hidden) return ganti();
+  const t = document.startViewTransition(ganti); t.ready.catch(() => {}); t.finished.catch(() => {});
+}
+function lukisTerus() {
+  const ada = !!D; $('masuk').hidden = ada || menunggu; $('keluar').hidden = !ada || !!DEMO; $('segar').hidden = !ada || !!DEMO; $('nav').hidden = !ada;
   $('siapa').textContent = ada && !DEMO ? D.saya.nama : 'Unit Selenggara, Institut Teknologi Unggas';
   if (!ada) { for (const k in TAB) $(k).hidden = true; return; }
   const a = izin(), h = location.hash.slice(1), x = a.includes(h) ? h : a[0], kunci = JSON.stringify([D.lokasi, D.kategori]);
@@ -190,7 +198,7 @@ function lukis() {
 }
 const pergi = h => location.hash === '#' + h ? lukis() : location.hash = h, tapis = (s, j, l) => { $('fs').value = s; $('fj').value = j; $('fl').value = l; $('q').value = ''; pergi('tiket'); };
 $('fs').innerHTML = opts([['buka','Belum selesai'],['','Semua'],['agih','Belum diagih'],['luar','Kontraktor luar'],...sama(['Baharu','Dalam tindakan','Perlu kontraktor','Kerja kontraktor','Menunggu pengesahan','Selesai','Batal'])]);
-addEventListener('hashchange', () => { if ($('dlg').open) $('dlg').close(); lukis(); scrollTo(0, 0); });
+addEventListener('hashchange', () => { if ($('dlg').open) $('dlg').close(); if (D) lukis(); });
 for (const i of ['q','fs','fj','fl']) $(i).oninput = () => D && tiket(); $('d1').onchange = $('d2').onchange = () => D && laporan();
 $('google').onclick = e => buat(e.target, masuk); $('keluar').onclick = () => { api('logout').catch(() => {}); tamat(); }; $('segar').onclick = e => buat(e.target, async () => { await muat(); toast('Data dikemas kini.'); });
 $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak').hidden = true; $('hok').onclick = () => $('hasil').close(); $('dlg').onclose = () => { dibuka = null; };
@@ -211,7 +219,9 @@ $('form').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => {
   $('form').reset(); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
 }); };
 window.eSelenggara = {tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf()) $('fs').value = ''; pergi(izin()[0]); }, muat};
-lukis(); buat(null, mula);
+menunggu = !DEMO && window.top === window.self && (/[?&]code=/.test(location.search) || (() => { try { return !!sessionStorage.getItem(KS); } catch { return false; } })());
+lukis(); if (menunggu) { $('muatp').textContent = 'Membuka papan selenggara…'; papar('muat', true); }
+buat(null, mula).finally(() => { $('muatp').textContent = 'Sekejap, sedang diproses…'; if (menunggu) { menunggu = false; if (!D) lukis(); } });
 if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (!DEMO) setInterval(() => { if (D && !document.hidden && !sibuk && !$('dlg').open && !$('hasil').open && !['lapor','laporan'].includes(location.hash.slice(1))) muat().catch(() => {}); }, 120000);
 })();
