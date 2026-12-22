@@ -5,7 +5,7 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 - **Paparan:** PWA statik di GitHub Pages. Tema clay cerah (satu tema sahaja); merah dan kuning dikhaskan untuk status.
 - **Pelayan:** Google Apps Script (`backend/Kod.gs`).
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
-- **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `STAFF` eICT (dibaca sahaja).
+- **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `PELAPOR` (`NAMA`, `EMEL`, `AKTIF`). Akaun yang tiada dalam dua tab itu, atau `AKTIF` bukan TRUE, ditolak.
 
 Repo ini awam. Jangan simpan nama staf, e-mel, ID Sheet atau rahsia di sini.
 

@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const C = window.TETAPAN, DEMO = window.DEMO || null, KS = 'eselenggara.sesi', KP = 'eselenggara.pending';
 const FREQ = {w1:'Setiap minggu', w2:'Setiap 2 minggu', m1:'Setiap bulan', m3:'Setiap 3 bulan', m6:'Setiap 6 bulan', m12:'Setiap tahun'};
 const TUTUP = ['Selesai','Batal'], LANGKAH = ['Baharu','Dalam tindakan','Menunggu pengesahan','Selesai'], LUAR = ['Baharu','Perlu kontraktor','Kerja kontraktor','Menunggu pengesahan','Selesai'];
-const RALAT = {SESSION:'Sesi tamat. Log masuk semula.', ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun yang berdaftar.', CLAIMS:'Identiti Google gagal disahkan.', CODE:'Log masuk tamat tempoh. Cuba semula.', FORBIDDEN:'Anda tidak dibenarkan membuat tindakan ini.', INPUT:'Semak semula maklumat yang diisi.', CONFLICT:'Tiket ini baru dikemas kini oleh orang lain. Data terkini sudah dimuatkan, sila semak dan cuba lagi.', STATE:'Status tiket sudah berubah. Data terkini sudah dimuatkan.', RATE:'Tunggu 10 saat sebelum menghantar tiket seterusnya.', ADA:'Lokasi dengan nama itu sudah ada.', PHOTO:'Gambar selepas siap diperlukan.', CONFIG:'Sistem belum siap dipasang. Hubungi pentadbir.'};
+const RALAT = {SESSION:'Sesi tamat. Log masuk semula.', ACCOUNT:'Akaun Google ini belum didaftarkan dalam eSelenggara. Pilih akaun lain atau hubungi Pentadbir ICT.', CLAIMS:'Identiti Google gagal disahkan.', CODE:'Log masuk tamat tempoh. Cuba semula.', FORBIDDEN:'Anda tidak dibenarkan membuat tindakan ini.', INPUT:'Semak semula maklumat yang diisi.', CONFLICT:'Tiket ini baru dikemas kini oleh orang lain. Data terkini sudah dimuatkan, sila semak dan cuba lagi.', STATE:'Status tiket sudah berubah. Data terkini sudah dimuatkan.', RATE:'Tunggu 10 saat sebelum menghantar tiket seterusnya.', ADA:'Lokasi dengan nama itu sudah ada.', PHOTO:'Gambar selepas siap diperlukan.', CONFIG:'Sistem belum siap dipasang. Hubungi pentadbir.'};
 let D = null, token = '', sibuk = false, toastT, muatT, dibuka = null;
 
 /* ---------- Tarikh, wang ---------- */
@@ -65,7 +65,7 @@ async function mula() {
 }
 
 /* ---------- Paparan ---------- */
-const P = () => D ? D.saya.peranan : '', bos = () => P() === 'BOS' || P() === 'ADMIN', staf = () => P() === 'STAF' || P() === 'GANTI';
+const P = () => D ? D.saya.peranan : '', bos = () => P() === 'BOS' || P() === 'ADMIN', staf = () => P() === 'STAF' || P() === 'GANTI', pantau = () => P() === 'PANTAU';
 const buka = t => !TUTUP.includes(t.status), cari = no => D.tiket.find(t => t.no === no), kos = t => (t.kosAlat || 0) + (t.kosKontraktor || 0);
 const pangkat = t => (buka(t) ? 0 : 10) + (t.jenis === 'Kecemasan' ? 0 : 1), susun = a => [...a].sort((x, y) => pangkat(x) - pangkat(y) || y.dicipta - x.dicipta);
 const cip = t => `<span class="c ${t.status === 'Selesai' ? 's' : t.status === 'Baharu' || t.status === 'Batal' ? '' : 'p'}">${esc(t.status)}</span>`;
@@ -104,11 +104,22 @@ function papan() {
   const lulus = luar.filter(t => t.status === 'Perlu kontraktor');
   $('papanisi').innerHTML = `<div class="figs">${angka.map((f, i) => `<button data-f="${f[2]}" class="${!i && f[1] ? 'hot' : ''}"><b>${f[1]}</b><span>${f[0]}</span></button>`).join('')}</div><div class="two"><div>${bos() ?
     `<h2>Perlu diagih</h2>${senarai(u, 'Semua tiket sudah diagih.')}<h2>Perlu disahkan atau diluluskan</h2>${senarai([...sah, ...lulus], 'Tiada yang menunggu keputusan bos.')}<h2>Sedang berjalan</h2>${senarai(o.filter(t => t.staf && !sah.includes(t) && !lulus.includes(t)), 'Tiada kerja berjalan.')}` :
-    `<h2>Tugas saya</h2>${senarai(saya, 'Tiada tugas buat masa ini.')}`}</div><div><h2>Beban kerja</h2>${palang(D.pasukan.map(p => [p.nama, o.filter(t => t.staf === p.id && t.status !== 'Menunggu pengesahan').length]))}<h2>Jadual terdekat</h2>${[...D.jadual].sort((a, b) => a.tarikh < b.tarikh ? -1 : 1).slice(0, 5).map(j => `<div class="j s"><b>${masa(j.tarikh)}</b><span>${esc(j.kerja)}<br><small>${esc(j.lokasi)}</small></span></div>`).join('') || '<p class="none">Belum ada jadual.</p>'}</div></div>`;
+    pantau() ? `<h2>Belum selesai</h2>${senarai(o, 'Tiada kerja terbuka.')}` : `<h2>Tugas saya</h2>${senarai(saya, 'Tiada tugas buat masa ini.')}`}</div><div><h2>Beban kerja</h2>${palang(D.pasukan.map(p => [p.nama, o.filter(t => t.staf === p.id && t.status !== 'Menunggu pengesahan').length]))}<h2>Jadual terdekat</h2>${[...D.jadual].sort((a, b) => a.tarikh < b.tarikh ? -1 : 1).slice(0, 5).map(j => `<div class="j s"><b>${masa(j.tarikh)}</b><span>${esc(j.kerja)}<br><small>${esc(j.lokasi)}</small></span></div>`).join('') || '<p class="none">Belum ada jadual.</p>'}</div></div>`;
+}
+// Ringkasan untuk Pengarah: berapa kerosakan dah dibaiki, dan selenggara berkala mana yang dah dibuat.
+let tempoh = 365;
+function ringkas() {
+  const dari = tempoh ? Date.now() - tempoh * 864e5 : 0, siap = D.tiket.filter(t => t.status === 'Selesai' && t.disahkan >= dari).sort((a, b) => b.disahkan - a.disahkan), rosak = siap.filter(t => t.jenis !== 'Berjadual'), berkala = siap.filter(t => t.jenis === 'Berjadual');
+  const baki = D.tiket.filter(t => buka(t) && t.jenis !== 'Berjadual'), lewat = D.jadual.filter(j => lagi(j.tarikh) < 0), nanti = [...D.jadual].sort((a, b) => a.tarikh < b.tarikh ? -1 : 1).slice(0, 5);
+  const blok = (tajuk, a, kosong, f, label) => `<h2>${tajuk}</h2>${a.length ? a.slice(0, 8).map(baris).join('') + (a.length > 8 ? `<button class="btn g" data-f="${f}">${label}</button>` : '') : `<p class="none">${kosong}</p>`}`;
+  $('ringkas').innerHTML = `<div class="head"><h2>Ringkasan selenggara</h2><label for="rt" style="margin:0">Tempoh<select id="rt">${opts([['30','30 hari lepas'],['365','12 bulan lepas'],['0','Semua']], String(tempoh))}</select></label></div>
+  <div class="figs e">${[[rosak.length, 'Kerosakan dah dibaiki'], [baki.length, 'Kerosakan belum siap'], [berkala.length, 'Selenggara berkala dah dibuat'], [lewat.length, 'Selenggara berkala lewat']].map(x => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+  <div class="two sama"><div>${blok('Kerosakan dah dibaiki', rosak, 'Belum ada kerosakan yang selesai dalam tempoh ini.', 'Selesai|', 'Lihat semua tiket selesai')}</div><div>${blok('Selenggara berkala dah dibuat', berkala, 'Belum ada selenggara berkala yang selesai dalam tempoh ini.', 'Selesai|Berjadual', 'Lihat semua')}<h2>Selenggara akan datang</h2>${nanti.map(j => `<div class="j s"><b>${lagi(j.tarikh) < 0 ? 'Lewat' : masa(j.tarikh)}</b><span>${esc(j.kerja)}<br><small>${esc(j.lokasi)} · ${FREQ[j.kekerapan]}</small></span></div>`).join('') || '<p class="none">Belum ada jadual.</p>'}</div></div><p class="m" style="margin-top:20px">Kerja dikira selesai selepas bos Unit Selenggara sahkan.</p>`;
+  $('rt').onchange = e => { tempoh = +e.target.value; ringkas(); $('rt').focus(); };
 }
 const masa = s => lagi(s) <= 0 ? 'Hari ini' : lagi(s) === 1 ? 'Esok' : fd(s);
 function kena(t) { const s = $('fs').value, q = $('q').value.trim().toLowerCase(); return (!staf() || t.staf === D.saya.id || $('fl').value) && (!s || (s === 'buka' ? buka(t) : s === 'agih' ? buka(t) && !t.staf : s === 'luar' ? /ontraktor/.test(t.status) : t.status === s)) && (!$('fj').value || t.jenis === $('fj').value) && (!$('fl').value || t.lokasi === $('fl').value) && (!q || [t.no, t.tajuk, t.lokasi, t.keterangan, t.kategori, t.pelapor, t.namaStaf].join(' ').toLowerCase().includes(q)); }
-function tiket() { $('tt').textContent = bos() ? 'Semua tiket' : staf() ? 'Tugas saya' : 'Tiket saya'; $('list').innerHTML = senarai(D.tiket.filter(kena), !D.tiket.length ? 'Belum ada tiket.' : 'Tiada tiket yang sepadan dengan tapisan.'); }
+function tiket() { $('tt').textContent = bos() || pantau() ? 'Semua tiket' : staf() ? 'Tugas saya' : 'Tiket saya'; $('list').innerHTML = senarai(D.tiket.filter(kena), !D.tiket.length ? 'Belum ada tiket.' : 'Tiada tiket yang sepadan dengan tapisan.'); }
 function jadual() {
   $('jadual').innerHTML = `<div class="head"><h2>Jadual selenggara</h2>${bos() ? '<button class="btn" data-j="">Tambah jadual</button>' : ''}</div><p class="m" style="margin-bottom:16px">Tiket dibuka sendiri setiap pagi bila sampai tarikhnya. Bila bos sahkan siap, tarikh seterusnya dikira semula.</p>` + ([...D.jadual].sort((a, b) => a.tarikh < b.tarikh ? -1 : 1).map(j => {
     const n = lagi(j.tarikh), t = D.tiket.find(x => x.jadual === j.id && buka(x));
@@ -129,7 +140,7 @@ function hasil(no, cap, tajuk, nota, k) { $('dlg').close(); $('hno').textContent
 function toast(m, undo) { $('toast').innerHTML = esc(m) + (undo ? '<button>Batal</button>' : ''); papar('toast', true); $('toast').onclick = e => { papar('toast', false); if (undo && e.target.closest('button')) undo(); }; clearTimeout(toastT); toastT = setTimeout(() => papar('toast', false), undo ? 8000 : 5000); }
 function tempat(nama) {
   dibuka = null; const a = D.tiket.filter(t => t.lokasi === nama);
-  tunjuk(`<h2 id="dh">${esc(nama)}</h2><p class="m">${a.filter(buka).length} tiket terbuka, ${a.filter(t => t.status === 'Selesai').length} selesai${a.some(kos) ? ', kos ' + rm(a.reduce((n, t) => n + kos(t), 0)) : ''}</p><div style="margin:14px 0">${senarai(a.filter(buka), 'Tiada kerja terbuka di sini.')}</div><button class="btn" data-lapor="${esc(nama)}">Lapor kerosakan di sini</button>`);
+  tunjuk(`<h2 id="dh">${esc(nama)}</h2><p class="m">${a.filter(buka).length} tiket terbuka, ${a.filter(t => t.status === 'Selesai').length} selesai${a.some(kos) ? ', kos ' + rm(a.reduce((n, t) => n + kos(t), 0)) : ''}</p><div style="margin:14px 0">${senarai(a.filter(buka), 'Tiada kerja terbuka di sini.')}</div>${pantau() ? '' : `<button class="btn" data-lapor="${esc(nama)}">Lapor kerosakan di sini</button>`}`);
 }
 const fieldSebab = (id, l) => `<label for="${id}">${l}<textarea id="${id}" rows="2" maxlength="800"></textarea></label>`;
 const alatBaris = () => `<div class="alat"><label>Alat ganti<input data-a="nama" maxlength="90" placeholder="Contoh: kapasitor"></label><label>Bil.<input data-a="kuantiti" type="number" min="0" step="any" value="1"></label><label>RM seunit<input data-a="harga" type="number" min="0" step="0.01" inputmode="decimal"></label><button type="button" class="btn g" data-ax aria-label="Buang baris">✕</button></div>`;
@@ -194,7 +205,7 @@ function borangLokasi() {
 }
 
 /* ---------- Navigasi ---------- */
-const TAB = {papan:'Papan', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','tiket','jadual','laporan','lapor'] : staf() ? ['papan','tiket','jadual','lapor'] : ['lapor','tiket'];
+const TAB = {ringkas:'Ringkasan', papan:'Papan', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','tiket','jadual','laporan','lapor'] : pantau() ? ['ringkas','papan','tiket','jadual','laporan'] : staf() ? ['papan','tiket','jadual','lapor'] : ['lapor','tiket'];
 const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), pandangan = () => { const a = izin(), h = location.hash.slice(1); return !D ? 'masuk' : a.includes(h) ? h : a[0]; };
 let isian = '', kini = '', menunggu = false, sambutT;
 // Tukar halaman dengan pudar silang. Masuk ke papan selepas log masuk dapat pudar yang lebih panjang.
@@ -213,8 +224,8 @@ function lukisTerus() {
     isian = kunci; const g = [...new Set(D.lokasi.map(l => l.kumpulan))].map(k => `<optgroup label="${esc(k)}">${opts(sama(D.lokasi.filter(l => l.kumpulan === k).map(l => l.nama)))}</optgroup>`).join('');
     const [s1, s2, s3] = [$('fl').value, $('loc').value, $('cat').value]; $('fl').innerHTML = '<option value="">Semua lokasi</option>' + g; $('loc').innerHTML = '<option value="">Pilih lokasi</option>' + g; $('cat').innerHTML = '<option value="">Pilih kategori</option>' + opts(sama(D.kategori)); $('fl').value = s1; $('loc').value = s2; $('cat').value = s3;
   }
-  $('nav').innerHTML = a.map(k => `<a href="#${k}" ${k === x ? 'aria-current="page"' : ''}>${k === 'tiket' && !bos() ? (staf() ? 'Tugas' : 'Tiket saya') : TAB[k]}</a>`).join('');
-  for (const k in TAB) $(k).hidden = k !== x; ({papan, tiket, jadual, laporan, lapor() {}})[x]();
+  $('nav').innerHTML = a.map(k => `<a href="#${k}" ${k === x ? 'aria-current="page"' : ''}>${k === 'tiket' && !bos() && !pantau() ? (staf() ? 'Tugas' : 'Tiket saya') : TAB[k]}</a>`).join('');
+  for (const k in TAB) $(k).hidden = k !== x; ({ringkas, papan, tiket, jadual, laporan, lapor() {}})[x]();
 }
 const pergi = h => location.hash === '#' + h ? lukis() : location.hash = h, tapis = (s, j, l) => { $('fs').value = s; $('fj').value = j; $('fl').value = l; $('q').value = ''; pergi('tiket'); };
 $('fs').innerHTML = opts([['buka','Belum selesai'],['','Semua'],['agih','Belum diagih'],['luar','Kontraktor luar'],...sama(['Baharu','Dalam tindakan','Perlu kontraktor','Kerja kontraktor','Menunggu pengesahan','Selesai','Batal'])]);
@@ -238,7 +249,7 @@ $('form').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => {
   const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecil($('pic').files[0])});
   $('form').reset(); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
 }); };
-window.eSelenggara = {tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf()) $('fs').value = ''; pergi(izin()[0]); }, muat};
+window.eSelenggara = {tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
 menunggu = !DEMO && window.top === window.self && (/[?&]code=/.test(location.search) || (() => { try { return !!sessionStorage.getItem(KS); } catch { return false; } })());
 lukis(); if (menunggu) { $('muatp').textContent = 'Membuka papan selenggara…'; papar('muat', true); }
 buat(null, mula).finally(() => { $('muatp').textContent = 'Sekejap, sedang diproses…'; if (menunggu) { menunggu = false; if (!D) lukis(); } });

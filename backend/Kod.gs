@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ada dalam Script Properties. */
-const VERSI_API = '1.2.0';
+const VERSI_API = '1.3.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -14,7 +14,8 @@ const TAB = {
   JADUAL:['ID','KERJA','LOKASI','KATEGORI','KEKERAPAN','TARIKH_SETERUSNYA','STAF','AKTIF'],
   LOKASI:['NAMA','KUMPULAN','AKTIF'],
   KATEGORI:['NAMA','AKTIF'],
-  PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF']
+  PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF'],
+  PELAPOR:['NAMA','EMEL','AKTIF']
 };
 const RALAT = ['REQUEST','SESSION','ACCOUNT','CLAIMS','CODE','FORBIDDEN','INPUT','CONFLICT','RATE','PHOTO','STATE','CONFIG','ADA'];
 
@@ -33,11 +34,14 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 const TINDAKAN_ = {data:data_, cipta:cipta_, agih:agih_, mula:mula_, siap:siap_, kontraktor:kontraktor_, sebutharga:sebutHarga_, lulus:lulus_, tolak:tolak_, sahkan:sahkan_, pulang:pulang_, batal:batal_, jadual:simpanJadual_, jadualPadam:padamJadual_, lokasi:tambahLokasi_, gambar:gambar_};
+const BACA_SAHAJA = ['data','gambar'];  // peranan PANTAU (contoh: Pengarah) lihat semua, tidak boleh ubah apa-apa
 function laksana_(action, token, data) {
   if (action === 'login') return login_(data);
   if (action === 'logout') { if (tokenSah_(token)) CacheService.getScriptCache().remove(kunciSesi_(token)); return true; }
   if (!Object.prototype.hasOwnProperty.call(TINDAKAN_, action)) throw Error('REQUEST');
-  return TINDAKAN_[action](sesi_(token), data);
+  const u = sesi_(token);
+  if (u.peranan === 'PANTAU' && !BACA_SAHAJA.includes(action)) throw Error('FORBIDDEN');
+  return TINDAKAN_[action](u, data);
 }
 
 /* ---------- Jadual data ---------- */
@@ -85,13 +89,13 @@ function identiti_(email) {
   const p = pasukan_().filter(x => emel_(x.EMEL) === k);
   if (p.length > 1) return null;
   if (p.length) return {id:p[0].ID, nama:p[0].NAMA, emel:email, peranan:String(p[0].PERANAN).trim().toUpperCase()};
-  // Pelapor: staf ITU berdaftar dalam Sheet eICT (dibaca sahaja).
-  const s = SpreadsheetApp.openById(EICT_SHEET_ID).getSheetByName('STAFF'), n = s.getLastRow() - 1;
-  const rows = n > 0 ? s.getRange(2, 1, n, 6).getDisplayValues().filter(r => r[1] && emel_(r[5]) === k) : [];
-  return rows.length === 1 ? {id:'', nama:rows[0][2], emel:email, peranan:'PELAPOR'} : null;
+  // Pelapor: hanya nama aktif dalam tab PELAPOR. Akaun lain ditolak.
+  const r = baca_('PELAPOR').find(x => aktif_(x.AKTIF) && emel_(x.EMEL) === k);
+  return r ? {id:'', nama:r.NAMA, emel:email, peranan:'PELAPOR'} : null;
 }
 const bos_ = u => u.peranan === 'BOS' || u.peranan === 'ADMIN';
 const ahli_ = u => bos_(u) || u.peranan === 'STAF' || u.peranan === 'GANTI';
+const lihat_ = u => ahli_(u) || u.peranan === 'PANTAU';
 function perluBos_(u) { if (!bos_(u)) throw Error('FORBIDDEN'); }
 function hash_(v) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, v)); }
 function rawak_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
@@ -123,7 +127,7 @@ function login_(d) {
 
 /* ---------- Bacaan ---------- */
 function data_(u) {
-  const ahli = ahli_(u), hist = {}, alat = {}, harga = {};
+  const ahli = lihat_(u), hist = {}, alat = {}, harga = {};
   const isi = (m, k, v) => (m[k] = m[k] || []).push(v);
   baca_('SEJARAH').forEach(h => isi(hist, h.NO, {masa:ms_(h.MASA), oleh:h.OLEH, apa:h.TINDAKAN, nota:h.CATATAN}));
   if (ahli) {
@@ -147,7 +151,7 @@ function data_(u) {
 function gambar_(u, d) {
   const t = baca_('TIKET').find(x => x.NO === d.no);
   if (!t) throw Error('INPUT');
-  if (!ahli_(u) && emel_(t.PELAPOR_EMEL) !== emel_(u.emel)) throw Error('FORBIDDEN');
+  if (!lihat_(u) && emel_(t.PELAPOR_EMEL) !== emel_(u.emel)) throw Error('FORBIDDEN');
   const id = d.jenis === 'selepas' ? t.GAMBAR_SELEPAS : t.GAMBAR_SEBELUM;
   if (!id) throw Error('INPUT');
   const b = DriveApp.getFileById(id).getBlob();
@@ -387,7 +391,6 @@ function sediakan() {
     const h = s.getRange(1, 1, 1, TAB[n].length).getValues()[0];
     if (h.join() !== TAB[n].join()) throw Error('Tajuk lajur tab ' + n + ' telah berubah. Betulkan dahulu.');
   });
-  SpreadsheetApp.openById(EICT_SHEET_ID).getSheetByName('STAFF').getLastRow();
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('FOLDER_GAMBAR')) p.setProperty('FOLDER_GAMBAR', DriveApp.createFolder('eSelenggara ITU - Gambar').getId());
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'jadualHarian').forEach(t => ScriptApp.deleteTrigger(t));

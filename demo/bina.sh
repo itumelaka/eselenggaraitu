@@ -2,8 +2,8 @@
 # Bina demo berasingan (data contoh, tanpa pelayan) dalam folder yang diberi.
 set -e; cd "$(dirname "$0")/.."; O="$1"; mkdir -p "$O/vendor" "$O/assets"
 cp gaya.css app.js config.js "$O/"; cp vendor/* "$O/vendor/"; cp assets/ikon-192.png assets/ikon-512.png "$O/assets/"
-{ cat demo/gas-tiruan.js; echo "const SHEET_ID='s',EICT_SHEET_ID='e',CLIENT_ID='',PORTAL_URL='';"; cat backend/Kod.gs demo/lokasi.js demo/data.js; cat <<'J'
-document.getElementById('demo').innerHTML='<label for="role">Lihat sebagai<select id="role"><option value="bos">Bos unit</option><option value="admin">Pentadbir ICT</option><option value="s1">Staf 1</option><option value="g1">Staf ganti</option><option value="lapor">Pelapor</option></select></label>';
+{ cat demo/gas-tiruan.js; echo "const SHEET_ID='s',CLIENT_ID='',PORTAL_URL='';"; cat backend/Kod.gs demo/lokasi.js demo/data.js; cat <<'J'
+document.getElementById('demo').innerHTML='<label for="role">Lihat sebagai<select id="role"><option value="bos">Bos unit</option><option value="admin">Pentadbir ICT</option><option value="pantau">Pengarah (pantau)</option><option value="s1">Staf 1</option><option value="g1">Staf ganti</option><option value="lapor">Pelapor</option></select></label>';
 document.getElementById('role').onchange=e=>{DEMO.siapa=e.target.value;eSelenggara.tukar()};
 document.getElementById('kaki').textContent='Demo dengan tiket, kos dan kontraktor rekaan. Perubahan hilang bila halaman dimuat semula. Tiada e-mel atau Telegram dihantar.';
 J

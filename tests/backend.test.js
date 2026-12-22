@@ -4,12 +4,12 @@ let c, tok;
 const G = {mime:'image/jpeg', base64:'/9j/abc'};
 beforeEach(() => {
   c = vm.createContext({console:{warn() {}, error() {}, log() {}}});
-  vm.runInContext(src('demo/gas-tiruan.js') + "\nconst SHEET_ID='s',EICT_SHEET_ID='e',CLIENT_ID='c',PORTAL_URL='https://x/';\n" + src('backend/Kod.gs') + '\nthis.TAB=TAB;this.sesiBaru_=sesiBaru_;', c);
+  vm.runInContext(src('demo/gas-tiruan.js') + "\nconst SHEET_ID='s',CLIENT_ID='c',PORTAL_URL='https://x/';\n" + src('backend/Kod.gs') + '\nthis.TAB=TAB;this.sesiBaru_=sesiBaru_;', c);
   const s = c.TIRUAN.db.s = {}; for (const k in c.TAB) s[k] = [[...c.TAB[k]]];
   s.LOKASI.push(['Reban A','Reban',true], ['Lama','Reban',false]); s.KATEGORI.push(['Elektrik',true]);
-  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false], ['A','ICT','itumelaka@gmail.com','ADMIN',true]);
-  c.TIRUAN.db.e = {STAFF:[['BIL'], ['1','9','Pelapor','','','lapor@gmail.com'], ['2','8','Lain','','','lain@gmail.com']]};
-  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', a:'itu.melaka@gmail.com', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com'})) tok[k] = c.sesiBaru_(e);
+  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false], ['A','ICT','itumelaka@gmail.com','ADMIN',true], ['P','Pengarah','pengarah@dvs.gov.my','PANTAU',true]);
+  s.PELAPOR.push(['Pelapor','la.por@gmail.com',true], ['Lain','lain@gmail.com',true], ['Belum','belum@gmail.com','']);
+  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', a:'itu.melaka@gmail.com', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com', d:'pengarah@dvs.gov.my'})) tok[k] = c.sesiBaru_(e);
 });
 const call = (w, action, data) => JSON.parse(c.doPost({postData:{length:9, contents:JSON.stringify({action, token:tok[w], data})}}));
 const ok = (w, a, d) => { const r = call(w, a, d); A.equal(r.ok, true, a + ' ' + r.error); return r.result; };
@@ -85,4 +85,15 @@ test('tambah lokasi: pentadbir ICT sahaja, terus boleh dipakai', () => {
   no('a', 'lokasi', {nama:'Stor', kumpulan:'Lain'}, 'INPUT'); no('a', 'lokasi', {nama:'  a ', kumpulan:'Reban'}, 'INPUT');
   A.ok(ok('p', 'data').lokasi.some(x => x.nama === 'Surau ITU' && x.kumpulan === 'Bangunan')); A.match(baru({lokasi:'Surau ITU'}), /^SEL-/);
   A.equal(ok('a', 'lokasi', {nama:'lama', kumpulan:'Reban'}), 'Lama'); A.equal(ok('a', 'data').lokasi.filter(x => x.nama === 'Lama').length, 1);
+});
+test('pantau: nampak semua, semua tindakan menulis ditolak', () => {
+  const n = baru({gambar:G}); ok('b', 'agih', {...v(n), staf:'S2'});
+  const d = ok('d', 'data'); A.equal(d.tiket.length, 1); A.equal(d.tiket[0].kosAlat, 0); A.ok(d.pasukan.length); A.equal(ok('d', 'gambar', {no:n}).mime, 'image/jpeg');
+  const semua = Object.keys(vm.runInContext('TINDAKAN_', c)).filter(a => a !== 'data' && a !== 'gambar'); A.ok(semua.length > 12);
+  const sebelum = JSON.stringify(c.TIRUAN.db.s); for (const a of semua) no('d', a, {...v(n), staf:'S1', sebab:'cuba ubah', catatan:'cuba ubah', nama:'Stor', kumpulan:'Bangunan'}, 'FORBIDDEN');
+  A.equal(JSON.stringify(c.TIRUAN.db.s), sebelum);
+});
+test('log masuk: hanya pasukan dan pelapor aktif diterima', () => {
+  const id = e => c.identiti_(e); A.equal(id('lapor@gmail.com').peranan, 'PELAPOR'); A.equal(id('LAPOR@gmail.com').nama, 'Pelapor');
+  A.equal(id('belum@gmail.com'), null); A.equal(id('orang.luar@gmail.com'), null); A.equal(id('x@gmail.com'), null); A.equal(id(''), null);
 });
