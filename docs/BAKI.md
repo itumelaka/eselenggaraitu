@@ -8,7 +8,8 @@ Aktif sejak 22 Disember 2026. Mesej ujian ke nombor pentadbir sudah sampai. Yang
 
 - [x] WhatsApp tiket baharu kepada bos: dihantar dan diterima.
 - [x] Selepas agihan, versi makluman dihantar kepada staf lain dan Pentadbir ICT.
-- [ ] Betulkan nombor staf S1 dalam tab `PASUKAN`: Fonnte melaporkan nombor itu tiada dalam WhatsApp (`not found`), jadi mesej "Tugasan baharu untuk anda" tidak sampai. Uji semula selepas dibetulkan.
+- [x] Nombor staf S1 dibetulkan. `semakWhatsApp` mengesahkan semua nombor pasukan ada WhatsApp.
+- [ ] Pastikan staf yang ditugaskan menerima "Tugasan baharu untuk anda" pada agihan seterusnya. Jika nombor bertukar, ubah `TELEFON` dalam `PASUKAN`, kemudian jalankan `semakWhatsApp` dari editor Apps Script (tiada mesej dihantar).
 - [ ] Semak pelan Free pada 22 Januari 2027 (tarikh yang tertera dalam Fonnte): adakah kuota 1,000 mesej diperbaharui sendiri?
 - Berterusan: telefon ITU perlu hidup dan ada internet. Jika status dalam Fonnte bukan `connect`, sambung semula dengan QR. E-mel kekal sebagai sandaran.
 

@@ -489,6 +489,16 @@ function ujiWhatsApp() {
   const p = pasukan_().find(x => x.PERANAN === 'ADMIN' && telefon_(x.TELEFON));
   console.log(p ? fonnte_([telefon_(p.TELEFON)], 'Ujian makluman eSelenggara ITU.') || 'FONNTE_TOKEN belum diisi.' : 'Isi TELEFON Pentadbir ICT dalam tab PASUKAN dahulu.');
 }
+/* Jalankan dari editor: semak nombor TELEFON pasukan ada WhatsApp. Tiada mesej dihantar dan nombor tidak dipaparkan dalam log. */
+function semakWhatsApp() {
+  const token = PropertiesService.getScriptProperties().getProperty('FONNTE_TOKEN');
+  if (!token) return console.log('FONNTE_TOKEN belum diisi.');
+  const p = pasukan_().map(x => ({nama:x.NAMA, isi:String(x.TELEFON || '').trim(), n:telefon_(x.TELEFON)})), ke = p.map(x => x.n).filter(Boolean);
+  const r = ke.length ? JSON.parse(UrlFetchApp.fetch('https://api.fonnte.com/validate', {method:'post', headers:{Authorization:token}, muteHttpExceptions:true, payload:{target:ke.join(','), countryCode:'0'}}).getContentText()) : {status:true};
+  if (r.status !== true) return console.log('Semakan gagal: ' + String(r.reason || 'tiada sebab').slice(0, 100));
+  const ada = (r.registered || []).map(String), tiada = (r.not_registered || []).map(String);
+  p.forEach(x => console.log(x.nama + ': ' + (!x.isi ? 'nombor kosong' : !x.n ? 'format nombor salah' : ada.includes(x.n) ? 'ada WhatsApp' : tiada.includes(x.n) ? 'TIADA WhatsApp' : 'tidak pasti')));
+}
 
 /* ---------- Pemasangan: jalankan SEKALI dari editor ---------- */
 function sediakan() {
