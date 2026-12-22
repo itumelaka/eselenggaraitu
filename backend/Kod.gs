@@ -1,0 +1,382 @@
+/* eSelenggara ITU: backend Google Apps Script.
+ * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
+ * Rahsia (GOOGLE_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ada dalam Script Properties. */
+const VERSI_API = '1.0.0';
+const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
+const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
+const KEKERAPAN = ['w1','w2','m1','m3','m6','m12'];
+const TAB = {
+  TIKET:['NO','DICIPTA','JENIS','LOKASI','KATEGORI','TAJUK','KETERANGAN','PELAPOR','PELAPOR_EMEL','STAF','STATUS','MULA','SIAP','DISAHKAN','JALAN','KONTRAKTOR','KOS_LULUS','KOS_KONTRAKTOR','NO_INVOIS','KOS_ALAT','JADUAL_ID','GAMBAR_SEBELUM','GAMBAR_SELEPAS','VERSI'],
+  SEJARAH:['NO','MASA','OLEH','TINDAKAN','CATATAN'],
+  ALAT_GANTI:['NO','NAMA','KUANTITI','HARGA_SEUNIT','JUMLAH','MASA','OLEH'],
+  SEBUT_HARGA:['ID','NO','KONTRAKTOR','TELEFON','JUMLAH','CATATAN','STATUS','MASA','OLEH'],
+  JADUAL:['ID','KERJA','LOKASI','KATEGORI','KEKERAPAN','TARIKH_SETERUSNYA','STAF','AKTIF'],
+  LOKASI:['NAMA','KUMPULAN','AKTIF'],
+  KATEGORI:['NAMA','AKTIF'],
+  PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF']
+};
+const RALAT = ['REQUEST','SESSION','ACCOUNT','CLAIMS','CODE','FORBIDDEN','INPUT','CONFLICT','RATE','PHOTO','STATE','CONFIG'];
+
+function doGet() { return json_({service:'eSelenggara ITU', version:VERSI_API}); }
+function doPost(e) {
+  try {
+    if (!e || !e.postData || e.postData.length > 1500000) throw Error('REQUEST');
+    const r = JSON.parse(e.postData.contents);
+    if (!r || typeof r !== 'object' || typeof r.action !== 'string') throw Error('REQUEST');
+    return json_({ok:true, result:laksana_(r.action, r.token, r.data || {})});
+  } catch (err) {
+    if (!RALAT.includes(err.message)) console.error(err.stack || err.message);
+    return json_({ok:false, error:RALAT.includes(err.message) ? err.message : 'SERVER'});
+  }
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+const TINDAKAN_ = {data:data_, cipta:cipta_, agih:agih_, mula:mula_, siap:siap_, kontraktor:kontraktor_, sebutharga:sebutHarga_, lulus:lulus_, tolak:tolak_, sahkan:sahkan_, pulang:pulang_, batal:batal_, jadual:simpanJadual_, jadualPadam:padamJadual_, gambar:gambar_};
+function laksana_(action, token, data) {
+  if (action === 'login') return login_(data);
+  if (action === 'logout') { if (tokenSah_(token)) CacheService.getScriptCache().remove(kunciSesi_(token)); return true; }
+  if (!Object.prototype.hasOwnProperty.call(TINDAKAN_, action)) throw Error('REQUEST');
+  return TINDAKAN_[action](sesi_(token), data);
+}
+
+/* ---------- Jadual data ---------- */
+function buku_() { return SpreadsheetApp.openById(SHEET_ID); }
+function baca_(nama) {
+  const sheet = buku_().getSheetByName(nama), n = sheet.getLastRow() - 1, h = TAB[nama];
+  if (n < 1) return [];
+  return sheet.getRange(2, 1, n, h.length).getValues().map((r, i) => {
+    const o = {_r:i + 2}; h.forEach((k, j) => o[k] = r[j]); return o;
+  }).filter(o => o[h[0]] !== '');
+}
+// Teks pengguna sentiasa ditulis sebagai teks: tidak menjadi formula, tarikh atau nombor.
+function sel_(v) { return typeof v === 'string' && v !== '' ? "'" + v : v === undefined || v === null ? '' : v; }
+function tambah_(nama, o) { buku_().getSheetByName(nama).appendRow(TAB[nama].map(k => sel_(o[k]))); }
+function tulis_(nama, o) { buku_().getSheetByName(nama).getRange(o._r, 1, 1, TAB[nama].length).setValues([TAB[nama].map(k => sel_(o[k]))]); }
+function kunci_(fn) {
+  const l = LockService.getScriptLock(); l.waitLock(15000);
+  try { const r = fn(); SpreadsheetApp.flush(); return r; } finally { l.releaseLock(); }
+}
+function teks_(v, min, max) {
+  if (v === undefined || v === null) v = '';
+  if (typeof v !== 'string') throw Error('INPUT');
+  v = v.trim();
+  if (v.length < min || v.length > max) throw Error('INPUT');
+  return v;
+}
+function wang_(v, max) {
+  if (typeof v !== 'number' || !isFinite(v) || v < 0 || v > (max || 10000000)) throw Error('INPUT');
+  return Math.round(v * 100) / 100;
+}
+function aktif_(v) { return v === true || /^(true|ya|yes|1|aktif)$/i.test(String(v).trim()); }
+function ms_(v) { return v instanceof Date && isFinite(v.getTime()) ? v.getTime() : null; }
+function hari_(v) { return Utilities.formatDate(v, 'Asia/Kuala_Lumpur', 'yyyy-MM-dd'); }
+function tarikh_(v) { return v instanceof Date ? hari_(v) : String(v || ''); }
+
+/* ---------- Identiti ---------- */
+function emel_(v) {
+  const e = String(v || '').trim().toLowerCase(), m = /^([^@]+)@gmail\.com$/.exec(e);
+  return m ? m[1].replace(/\./g, '') + '@gmail.com' : e;  // Gmail mengabaikan titik
+}
+function pasukan_() { return baca_('PASUKAN').filter(p => aktif_(p.AKTIF)); }
+function identiti_(email) {
+  const k = emel_(email);
+  if (!k) return null;
+  const p = pasukan_().filter(x => emel_(x.EMEL) === k);
+  if (p.length > 1) return null;
+  if (p.length) return {id:p[0].ID, nama:p[0].NAMA, emel:email, peranan:String(p[0].PERANAN).trim().toUpperCase()};
+  // Pelapor: staf ITU berdaftar dalam Sheet eICT (dibaca sahaja).
+  const s = SpreadsheetApp.openById(EICT_SHEET_ID).getSheetByName('STAFF'), n = s.getLastRow() - 1;
+  const rows = n > 0 ? s.getRange(2, 1, n, 6).getDisplayValues().filter(r => r[1] && emel_(r[5]) === k) : [];
+  return rows.length === 1 ? {id:'', nama:rows[0][2], emel:email, peranan:'PELAPOR'} : null;
+}
+const bos_ = u => u.peranan === 'BOS' || u.peranan === 'ADMIN';
+const ahli_ = u => bos_(u) || u.peranan === 'STAF' || u.peranan === 'GANTI';
+function perluBos_(u) { if (!bos_(u)) throw Error('FORBIDDEN'); }
+function hash_(v) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, v)); }
+function rawak_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
+function tokenSah_(t) { return typeof t === 'string' && /^[a-f0-9]{64}$/.test(t); }
+function kunciSesi_(t) { return 'sel:' + hash_(t); }
+function sesiBaru_(email) { const t = rawak_(); CacheService.getScriptCache().put(kunciSesi_(t), email, 21600); return t; }
+function sesi_(token) {
+  const email = tokenSah_(token) && CacheService.getScriptCache().get(kunciSesi_(token)), u = email && identiti_(email);
+  if (!u) throw Error('SESSION');
+  return u;
+}
+function login_(d) {
+  if (typeof d.code !== 'string' || !d.code || d.code.length > 2048 || !tokenSah_(d.verifier) || !tokenSah_(d.nonce)) throw Error('REQUEST');
+  const secret = PropertiesService.getScriptProperties().getProperty('GOOGLE_CLIENT_SECRET');
+  if (!secret) throw Error('CONFIG');
+  const res = UrlFetchApp.fetch('https://oauth2.googleapis.com/token', {method:'post', muteHttpExceptions:true, followRedirects:false,
+    payload:{code:d.code, client_id:CLIENT_ID, client_secret:secret, redirect_uri:PORTAL_URL, code_verifier:d.verifier, grant_type:'authorization_code'}});
+  const out = JSON.parse(res.getContentText());
+  if (out.error === 'invalid_grant') throw Error('CODE');
+  if (res.getResponseCode() !== 200 || !out.id_token) throw Error('CONFIG');
+  // Token diterima terus daripada Google melalui HTTPS, jadi tuntutannya boleh dibaca terus.
+  const p = out.id_token.split('.')[1];
+  const c = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(p + '='.repeat((4 - p.length % 4) % 4))).getDataAsString());
+  if (!['https://accounts.google.com','accounts.google.com'].includes(c.iss) || c.aud !== CLIENT_ID || c.nonce !== d.nonce || !(c.exp > Date.now() / 1000) || c.email_verified !== true) throw Error('CLAIMS');
+  const email = String(c.email).toLowerCase();
+  if (!identiti_(email)) throw Error('ACCOUNT');
+  return sesiBaru_(email);
+}
+
+/* ---------- Bacaan ---------- */
+function data_(u) {
+  const ahli = ahli_(u), hist = {}, alat = {}, harga = {};
+  const isi = (m, k, v) => (m[k] = m[k] || []).push(v);
+  baca_('SEJARAH').forEach(h => isi(hist, h.NO, {masa:ms_(h.MASA), oleh:h.OLEH, apa:h.TINDAKAN, nota:h.CATATAN}));
+  if (ahli) {
+    baca_('ALAT_GANTI').forEach(a => isi(alat, a.NO, {nama:a.NAMA, kuantiti:a.KUANTITI, harga:a.HARGA_SEUNIT, jumlah:a.JUMLAH}));
+    baca_('SEBUT_HARGA').forEach(s => isi(harga, s.NO, {id:s.ID, kontraktor:s.KONTRAKTOR, telefon:s.TELEFON, jumlah:s.JUMLAH, nota:s.CATATAN, status:s.STATUS}));
+  }
+  const semua = baca_('PASUKAN'), nama = {};
+  semua.forEach(p => nama[p.ID] = p.NAMA);
+  const tiket = baca_('TIKET').filter(t => ahli || emel_(t.PELAPOR_EMEL) === emel_(u.emel)).map(t => {
+    const o = {no:t.NO, dicipta:ms_(t.DICIPTA), jenis:t.JENIS, lokasi:t.LOKASI, kategori:t.KATEGORI, tajuk:t.TAJUK, keterangan:t.KETERANGAN, pelapor:t.PELAPOR, saya:Boolean(t.PELAPOR_EMEL) && emel_(t.PELAPOR_EMEL) === emel_(u.emel), staf:t.STAF, namaStaf:nama[t.STAF] || '', status:t.STATUS, mula:ms_(t.MULA), siap:ms_(t.SIAP), disahkan:ms_(t.DISAHKAN), sebelum:Boolean(t.GAMBAR_SEBELUM), selepas:Boolean(t.GAMBAR_SELEPAS), versi:t.VERSI, sejarah:hist[t.NO] || []};
+    // Pelapor nampak perkembangan, bukan kos atau harga kontraktor.
+    if (!ahli) { o.sejarah = o.sejarah.map(h => ({masa:h.masa, oleh:h.oleh, apa:h.apa, nota:''})); return o; }
+    return Object.assign(o, {jalan:t.JALAN, kontraktor:t.KONTRAKTOR, kosLulus:+t.KOS_LULUS || 0, kosKontraktor:+t.KOS_KONTRAKTOR || 0, invois:t.NO_INVOIS, kosAlat:+t.KOS_ALAT || 0, jadual:t.JADUAL_ID, alat:alat[t.NO] || [], harga:harga[t.NO] || []});
+  });
+  return {saya:{id:u.id, nama:u.nama, peranan:u.peranan}, tiket,
+    lokasi:baca_('LOKASI').filter(l => aktif_(l.AKTIF)).map(l => ({nama:l.NAMA, kumpulan:l.KUMPULAN})),
+    kategori:baca_('KATEGORI').filter(k => aktif_(k.AKTIF)).map(k => k.NAMA),
+    pasukan:ahli ? semua.filter(p => aktif_(p.AKTIF) && ['STAF','GANTI'].includes(p.PERANAN)).map(p => ({id:p.ID, nama:p.NAMA, peranan:p.PERANAN, adaEmel:Boolean(p.EMEL)})) : [],
+    jadual:ahli ? baca_('JADUAL').filter(j => aktif_(j.AKTIF)).map(j => ({id:j.ID, kerja:j.KERJA, lokasi:j.LOKASI, kategori:j.KATEGORI, kekerapan:j.KEKERAPAN, tarikh:tarikh_(j.TARIKH_SETERUSNYA), staf:j.STAF, namaStaf:nama[j.STAF] || ''})) : []};
+}
+function gambar_(u, d) {
+  const t = baca_('TIKET').find(x => x.NO === d.no);
+  if (!t) throw Error('INPUT');
+  if (!ahli_(u) && emel_(t.PELAPOR_EMEL) !== emel_(u.emel)) throw Error('FORBIDDEN');
+  const id = d.jenis === 'selepas' ? t.GAMBAR_SELEPAS : t.GAMBAR_SEBELUM;
+  if (!id) throw Error('INPUT');
+  const b = DriveApp.getFileById(id).getBlob();
+  return {mime:b.getContentType(), base64:Utilities.base64Encode(b.getBytes())};
+}
+
+/* ---------- Tulisan ---------- */
+function simpanGambar_(g, nama) {
+  if (!g) return '';
+  if (typeof g !== 'object' || g.mime !== 'image/jpeg' || typeof g.base64 !== 'string' || g.base64.length > 1400000 || !/^\/9j\//.test(g.base64)) throw Error('PHOTO');
+  const folder = PropertiesService.getScriptProperties().getProperty('FOLDER_GAMBAR');
+  if (!folder) throw Error('CONFIG');
+  return DriveApp.getFolderById(folder).createFile(Utilities.newBlob(Utilities.base64Decode(g.base64), 'image/jpeg', nama + '.jpg')).getId();
+}
+function log_(no, oleh, apa, nota) { tambah_('SEJARAH', {NO:no, MASA:new Date(), OLEH:oleh, TINDAKAN:apa, CATATAN:nota || ''}); }
+function noBaharu_() {
+  const awal = 'SEL-' + hari_(new Date()).slice(0, 4) + '-';
+  const max = baca_('TIKET').reduce((m, t) => String(t.NO).indexOf(awal) === 0 ? Math.max(m, +String(t.NO).slice(awal.length) || 0) : m, 0);
+  return awal + String(max + 1).padStart(4, '0');
+}
+function pilihan_(tab, v) { if (!baca_(tab).some(x => x.NAMA === v && aktif_(x.AKTIF))) throw Error('INPUT'); return v; }
+function stafSah_(id) {
+  const p = pasukan_().find(x => x.ID === id && ['STAF','GANTI'].includes(x.PERANAN));
+  if (!p) throw Error('INPUT');
+  return p;
+}
+function cipta_(u, d) {
+  const o = {JENIS:d.jenis, TAJUK:teks_(d.tajuk, 5, 90), KETERANGAN:teks_(d.keterangan, 0, 1500)};
+  if (d.jenis !== 'Kecemasan' && d.jenis !== 'Aduan biasa') throw Error('INPUT');
+  const t = kunci_(() => {
+    o.LOKASI = pilihan_('LOKASI', d.lokasi); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
+    const cache = CacheService.getScriptCache(), had = 'had:' + hash_(emel_(u.emel));
+    if (cache.get(had)) throw Error('RATE');
+    const no = noBaharu_();
+    Object.assign(o, {NO:no, DICIPTA:new Date(), PELAPOR:u.nama, PELAPOR_EMEL:u.emel, STATUS:ST.BAHARU, GAMBAR_SEBELUM:simpanGambar_(d.gambar, no + '-sebelum'), VERSI:1});
+    tambah_('TIKET', o); log_(no, u.nama, 'Tiket dihantar');
+    cache.put(had, '1', 10);
+    return o;
+  });
+  makluman_(t, 'Tiket baharu', emelBos_().concat(u.emel));
+  return t.NO;
+}
+/* Satu pintu untuk semua perubahan status: kunci, semak versi, semak status asal, tulis, log. */
+function ubah_(u, d, dari, fn) {
+  return kunci_(() => {
+    const t = baca_('TIKET').find(x => x.NO === d.no);
+    if (!t) throw Error('INPUT');
+    if (t.VERSI !== d.versi) throw Error('CONFLICT');
+    if (!dari.includes(t.STATUS)) throw Error('STATE');
+    fn(t);
+    t.VERSI++;
+    tulis_('TIKET', t);
+    return t;
+  });
+}
+// Kerja staf: hanya staf yang ditugaskan. Bos boleh mengisi bagi pihak staf yang belum ada e-mel.
+function perluPetugas_(u, t) {
+  if (t.STAF && t.STAF === u.id) return;
+  const p = baca_('PASUKAN').find(x => x.ID === t.STAF);
+  if (bos_(u) && p && !p.EMEL) return;
+  throw Error('FORBIDDEN');
+}
+function agih_(u, d) {
+  perluBos_(u);
+  const p = stafSah_(d.staf);
+  const t = ubah_(u, d, [ST.BAHARU, ST.TINDAKAN, ST.PERLU, ST.KONTRAKTOR], t => {
+    if (t.STAF === p.ID) throw Error('INPUT');
+    t.STAF = p.ID; log_(t.NO, u.nama, 'Diagih kepada ' + p.NAMA);
+  });
+  makluman_(t, 'Tugasan untuk ' + p.NAMA, [p.EMEL]);
+  return true;
+}
+function mula_(u, d) {
+  const t = ubah_(u, d, [ST.BAHARU], t => { perluPetugas_(u, t); t.STATUS = ST.TINDAKAN; t.JALAN = 'DALAMAN'; t.MULA = new Date(); log_(t.NO, u.nama, 'Kerja dimulakan'); });
+  makluman_(t, 'Kerja dimulakan', [t.PELAPOR_EMEL]);
+  return true;
+}
+function siap_(u, d) {
+  const nota = teks_(d.catatan, 5, 800), alat = d.alat || [];
+  if (!Array.isArray(alat) || alat.length > 20) throw Error('INPUT');
+  const baris = alat.map(a => {
+    const k = wang_(a && a.kuantiti, 9999), h = wang_(a.harga);
+    if (!k) throw Error('INPUT');
+    return {NAMA:teks_(a.nama, 2, 90), KUANTITI:k, HARGA_SEUNIT:h, JUMLAH:Math.round(k * h * 100) / 100};
+  });
+  const t = ubah_(u, d, [ST.TINDAKAN, ST.KONTRAKTOR], t => {
+    perluPetugas_(u, t);
+    const luar = t.STATUS === ST.KONTRAKTOR;
+    if (luar) { t.KOS_KONTRAKTOR = wang_(d.kosKontraktor); t.NO_INVOIS = teks_(d.invois, 0, 60); }
+    if (!d.gambar && !t.GAMBAR_SELEPAS) throw Error('PHOTO');
+    if (d.gambar) t.GAMBAR_SELEPAS = simpanGambar_(d.gambar, t.NO + '-selepas');
+    const kini = new Date();
+    baris.forEach(b => tambah_('ALAT_GANTI', Object.assign({NO:t.NO, MASA:kini, OLEH:u.nama}, b)));
+    t.KOS_ALAT = Math.round(((+t.KOS_ALAT || 0) + baris.reduce((s, b) => s + b.JUMLAH, 0)) * 100) / 100;
+    t.STATUS = ST.SEMAK; t.SIAP = kini;
+    log_(t.NO, u.nama, 'Kerja siap, menunggu pengesahan', nota);
+  });
+  makluman_(t, 'Kerja siap, perlu disahkan', emelBos_());
+  return true;
+}
+function kontraktor_(u, d) {
+  const sebab = teks_(d.sebab, 5, 800);
+  const t = ubah_(u, d, [ST.TINDAKAN], t => { perluPetugas_(u, t); t.STATUS = ST.PERLU; t.JALAN = 'KONTRAKTOR'; log_(t.NO, u.nama, 'Perlu kontraktor luar', sebab); });
+  makluman_(t, 'Perlu kontraktor luar', emelBos_());
+  return true;
+}
+function sebutHarga_(u, d) {
+  const o = {KONTRAKTOR:teks_(d.kontraktor, 3, 90), TELEFON:teks_(d.telefon, 0, 30), JUMLAH:wang_(d.jumlah), CATATAN:teks_(d.catatan, 0, 500)};
+  if (!o.JUMLAH) throw Error('INPUT');
+  ubah_(u, d, [ST.PERLU], t => {
+    if (!bos_(u)) perluPetugas_(u, t);
+    tambah_('SEBUT_HARGA', Object.assign({ID:rawak_().slice(0, 12), NO:t.NO, STATUS:'BAHARU', MASA:new Date(), OLEH:u.nama}, o));
+    log_(t.NO, u.nama, 'Sebut harga direkod', o.KONTRAKTOR + ', RM ' + o.JUMLAH.toFixed(2));
+  });
+  return true;
+}
+function lulus_(u, d) {
+  perluBos_(u);
+  const t = ubah_(u, d, [ST.PERLU], t => {
+    const semua = baca_('SEBUT_HARGA').filter(s => s.NO === t.NO && s.STATUS === 'BAHARU'), s = semua.find(x => x.ID === d.id);
+    if (!s) throw Error('INPUT');
+    semua.forEach(x => { x.STATUS = x === s ? 'LULUS' : 'TIDAK DIPILIH'; tulis_('SEBUT_HARGA', x); });
+    t.STATUS = ST.KONTRAKTOR; t.KONTRAKTOR = s.KONTRAKTOR; t.KOS_LULUS = s.JUMLAH;
+    log_(t.NO, u.nama, 'Kontraktor diluluskan', s.KONTRAKTOR + ', RM ' + Number(s.JUMLAH).toFixed(2));
+  });
+  makluman_(t, 'Kontraktor diluluskan', [emelStaf_(t.STAF), t.PELAPOR_EMEL]);
+  return true;
+}
+function tolak_(u, d) {
+  perluBos_(u); const sebab = teks_(d.sebab, 5, 800);
+  const t = ubah_(u, d, [ST.PERLU], t => {
+    baca_('SEBUT_HARGA').filter(s => s.NO === t.NO && s.STATUS === 'BAHARU').forEach(s => { s.STATUS = 'DITOLAK'; tulis_('SEBUT_HARGA', s); });
+    t.STATUS = ST.TINDAKAN; t.JALAN = 'DALAMAN'; log_(t.NO, u.nama, 'Kontraktor tidak diluluskan', sebab);
+  });
+  makluman_(t, 'Kontraktor tidak diluluskan', [emelStaf_(t.STAF)]);
+  return true;
+}
+function sahkan_(u, d) {
+  perluBos_(u); const nota = teks_(d.catatan, 0, 800);
+  const t = ubah_(u, d, [ST.SEMAK], t => { t.STATUS = ST.SELESAI; t.DISAHKAN = new Date(); log_(t.NO, u.nama, 'Disahkan selesai', nota); jadualSeterusnya_(t.JADUAL_ID); });
+  makluman_(t, 'Tiket selesai', [t.PELAPOR_EMEL, emelStaf_(t.STAF)]);
+  return true;
+}
+function pulang_(u, d) {
+  perluBos_(u); const sebab = teks_(d.sebab, 5, 800);
+  const t = ubah_(u, d, [ST.SEMAK], t => { t.STATUS = t.JALAN === 'KONTRAKTOR' ? ST.KONTRAKTOR : ST.TINDAKAN; t.SIAP = ''; log_(t.NO, u.nama, 'Dipulangkan untuk dibaiki semula', sebab); });
+  makluman_(t, 'Kerja dipulangkan', [emelStaf_(t.STAF)]);
+  return true;
+}
+function batal_(u, d) {
+  perluBos_(u); const sebab = teks_(d.sebab, 5, 800);
+  const t = ubah_(u, d, [ST.BAHARU, ST.TINDAKAN, ST.PERLU, ST.KONTRAKTOR, ST.SEMAK], t => { t.STATUS = ST.BATAL; log_(t.NO, u.nama, 'Tiket dibatalkan', sebab); jadualSeterusnya_(t.JADUAL_ID); });
+  makluman_(t, 'Tiket dibatalkan', [t.PELAPOR_EMEL, emelStaf_(t.STAF)]);
+  return true;
+}
+
+/* ---------- Jadual berkala ---------- */
+function tambahTempoh_(hari, kod) {
+  const p = hari.split('-').map(Number), n = +kod.slice(1);
+  if (kod[0] === 'w') return new Date(Date.UTC(p[0], p[1] - 1, p[2] + 7 * n)).toISOString().slice(0, 10);
+  const akhir = new Date(Date.UTC(p[0], p[1] - 1 + n + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(p[0], p[1] - 1 + n, Math.min(p[2], akhir))).toISOString().slice(0, 10);
+}
+function jadualSeterusnya_(id) {
+  if (!id) return;
+  const j = baca_('JADUAL').find(x => x.ID === id);
+  if (j) { j.TARIKH_SETERUSNYA = tambahTempoh_(hari_(new Date()), j.KEKERAPAN); tulis_('JADUAL', j); }
+}
+function simpanJadual_(u, d) {
+  perluBos_(u);
+  const o = {KERJA:teks_(d.kerja, 3, 90), KEKERAPAN:d.kekerapan, TARIKH_SETERUSNYA:d.tarikh, AKTIF:true};
+  if (!KEKERAPAN.includes(d.kekerapan) || typeof d.tarikh !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(d.tarikh) || isNaN(Date.parse(d.tarikh + 'T00:00:00Z'))) throw Error('INPUT');
+  o.STAF = stafSah_(d.staf).ID;
+  kunci_(() => {
+    o.LOKASI = pilihan_('LOKASI', d.lokasi); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
+    if (!d.id) return tambah_('JADUAL', Object.assign({ID:rawak_().slice(0, 12)}, o));
+    const j = baca_('JADUAL').find(x => x.ID === d.id);
+    if (!j) throw Error('INPUT');
+    tulis_('JADUAL', Object.assign(j, o));
+  });
+  jadualHarian();
+  return true;
+}
+function padamJadual_(u, d) {
+  perluBos_(u);
+  kunci_(() => { const j = baca_('JADUAL').find(x => x.ID === d.id); if (!j) throw Error('INPUT'); j.AKTIF = d.pulih === true; tulis_('JADUAL', j); });
+  return true;
+}
+/* Dijalankan setiap pagi oleh trigger: buka tiket bagi kerja yang sudah sampai tarikh. */
+function jadualHarian() {
+  const baru = kunci_(() => {
+    const kini = hari_(new Date()), tiket = baca_('TIKET'), out = [];
+    baca_('JADUAL').filter(j => aktif_(j.AKTIF) && tarikh_(j.TARIKH_SETERUSNYA) <= kini).forEach(j => {
+      if (tiket.some(t => t.JADUAL_ID === j.ID && t.STATUS !== ST.SELESAI && t.STATUS !== ST.BATAL)) return;
+      const t = {NO:noBaharu_(), DICIPTA:new Date(), JENIS:'Berjadual', LOKASI:j.LOKASI, KATEGORI:j.KATEGORI, TAJUK:j.KERJA, PELAPOR:'Jadual', STAF:j.STAF, STATUS:ST.BAHARU, JADUAL_ID:j.ID, VERSI:1};
+      tambah_('TIKET', t); log_(t.NO, 'Sistem', 'Tiket dibuka daripada jadual'); out.push(t);
+    });
+    return out;
+  });
+  baru.forEach(t => makluman_(t, 'Kerja berjadual hari ini', [emelStaf_(t.STAF)]));
+}
+
+/* ---------- Makluman ---------- */
+function emelBos_() { return pasukan_().filter(p => p.PERANAN === 'BOS').map(p => p.EMEL); }
+function emelStaf_(id) { const p = pasukan_().find(x => x.ID === id); return p ? p.EMEL : ''; }
+function makluman_(t, tajuk, kepada) {
+  const badan = [tajuk, '', 'Tiket: ' + t.NO, 'Jenis: ' + t.JENIS, 'Lokasi: ' + t.LOKASI, 'Masalah: ' + t.TAJUK, 'Status: ' + t.STATUS, '', PORTAL_URL].join('\n');
+  Array.from(new Set(kepada.map(e => String(e || '').trim().toLowerCase()).filter(e => /^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(e)))).forEach(to => {
+    try { MailApp.sendEmail({to, name:'eSelenggara ITU', subject:(t.JENIS === 'Kecemasan' ? '[KECEMASAN] ' : '') + tajuk + ': ' + t.NO, body:badan}); }
+    catch (e) { console.warn('E-mel gagal: ' + t.NO); }
+  });
+  const p = PropertiesService.getScriptProperties(), bot = p.getProperty('TELEGRAM_BOT_TOKEN'), chat = p.getProperty('TELEGRAM_CHAT_ID');
+  if (!bot || !chat) return;
+  try { UrlFetchApp.fetch('https://api.telegram.org/bot' + bot + '/sendMessage', {method:'post', contentType:'application/json', muteHttpExceptions:true, payload:JSON.stringify({chat_id:chat, text:(t.JENIS === 'Kecemasan' ? '🚨 KECEMASAN\n' : '') + badan})}); }
+  catch (e) { console.warn('Telegram gagal: ' + t.NO); }
+}
+
+/* ---------- Pemasangan: jalankan SEKALI dari editor ---------- */
+function sediakan() {
+  const b = buku_();
+  Object.keys(TAB).forEach(n => {
+    const s = b.getSheetByName(n) || b.insertSheet(n);
+    if (s.getLastRow() === 0) s.appendRow(TAB[n]);
+    const h = s.getRange(1, 1, 1, TAB[n].length).getValues()[0];
+    if (h.join() !== TAB[n].join()) throw Error('Tajuk lajur tab ' + n + ' telah berubah. Betulkan dahulu.');
+  });
+  SpreadsheetApp.openById(EICT_SHEET_ID).getSheetByName('STAFF').getLastRow();
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('FOLDER_GAMBAR')) p.setProperty('FOLDER_GAMBAR', DriveApp.createFolder('eSelenggara ITU - Gambar').getId());
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'jadualHarian').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('jadualHarian').timeBased().everyDays(1).atHour(7).inTimezone('Asia/Kuala_Lumpur').create();
+  console.log('Siap. Baki kuota e-mel hari ini: ' + MailApp.getRemainingDailyQuota() + (p.getProperty('GOOGLE_CLIENT_SECRET') ? '' : '. GOOGLE_CLIENT_SECRET belum diisi.'));
+}

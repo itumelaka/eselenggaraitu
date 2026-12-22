@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ms-MY"><head><meta charset="utf-8">
+<title>eSelenggara ITU</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d2a50"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/ikon-192.png"><link rel="apple-touch-icon" href="assets/ikon-192.png">
+<link rel="stylesheet" href="gaya.css"></head><body>
+<!--BADAN-->
+<header><div class="w"><div class="top"><img src="assets/ikon-192.png" alt="" width="46" height="46"><div><h1>eSelenggara ITU</h1><p id="siapa">Unit Selenggara, Institut Teknologi Unggas</p></div><span id="demo"></span><button id="segar" class="hb" hidden>Muat semula</button><button id="keluar" class="hb" hidden>Log keluar</button></div><nav id="nav" aria-label="Menu"></nav></div></header>
+<main class="w">
+<section id="masuk" hidden><div class="kadmasuk"><h2>Log masuk</h2><p>Lapor kerosakan dan semak perkembangan kerja selenggara di ITU.</p><button class="btn" id="google">Log masuk dengan Google</button><p class="m">Guna akaun Google yang berdaftar dengan ITU.</p></div></section>
+<section id="papan" hidden><div class="peta"><div class="w"><h2 id="ptajuk"></h2><p class="key">Merah ada kecemasan, kuning ada tiket terbuka. Seret untuk pusing, tekan bangunan untuk lihat tiketnya.</p></div><div id="adegan"></div><div class="w putar"><button class="hb" data-putar="1" aria-label="Pusing ke kiri">◀</button><button class="hb" data-putar="-1" aria-label="Pusing ke kanan">▶</button><span class="key">Susunan skematik, bukan pelan sebenar</span></div></div><div id="papanisi"></div></section>
+<section id="tiket" hidden><div class="head"><h2 id="tt">Tiket</h2></div><div class="f"><label for="q">Cari<input id="q" type="search" placeholder="Nombor, lokasi atau masalah"></label><label for="fs">Status<select id="fs"></select></label><label for="fj">Jenis<select id="fj"><option value="">Semua jenis</option><option>Kecemasan</option><option>Aduan biasa</option><option>Berjadual</option></select></label><label for="fl">Lokasi<select id="fl"></select></label></div><div id="list"></div></section>
+<section id="jadual" hidden></section>
+<section id="laporan" hidden><div class="head"><h2>Laporan kerja selenggara</h2><button class="btn g" id="cetak">Cetak / simpan PDF</button></div><div class="f nar"><label for="d1">Dari<input id="d1" type="date"></label><label for="d2">Hingga<input id="d2" type="date"></label></div><div id="rep"></div></section>
+<section id="lapor" hidden class="nar"><h2>Lapor kerosakan</h2><p class="m" style="margin:4px 0 18px">Tiket terus masuk ke senarai bos Unit Selenggara.</p>
+<form id="form"><fieldset><legend>Jenis aduan</legend><label class="opt" for="jb"><input type="radio" name="jenis" id="jb" checked>Biasa<small>Boleh tunggu giliran</small></label><label class="opt k" for="jk"><input type="radio" name="jenis" id="jk">Kecemasan<small>Bahaya, atau ayam dan operasi terjejas</small></label></fieldset>
+<div class="f"><label for="loc">Lokasi<select id="loc" required></select></label><label for="cat">Kategori<select id="cat" required></select></label></div>
+<label for="ttl">Masalah<input id="ttl" required minlength="5" maxlength="90" placeholder="Contoh: kipas nombor 3 tidak berpusing"></label>
+<label for="det">Keterangan<textarea id="det" rows="4" maxlength="1500" placeholder="Bila bermula, dan di bahagian mana?"></textarea></label>
+<label for="pic">Gambar (pilihan)<input id="pic" type="file" accept="image/*"></label><button class="btn">Hantar tiket</button></form></section>
+</main>
+<footer><div class="w"><p class="m" id="kaki">Unit Selenggara, Institut Teknologi Unggas</p></div></footer>
+<dialog id="dlg" aria-labelledby="dh"><div class="kad" id="kad"></div></dialog>
+<dialog id="hasil" aria-labelledby="hh"><div class="pentas"><div class="tiket3d" id="t3d"><div class="muka"><span>eSelenggara ITU</span><b id="hno"></b><i id="hcap"></i></div><div class="muka blk"><span>Unit Selenggara</span><b>ITU</b></div></div></div><h2 id="hh"></h2><p id="hp"></p><button class="btn" id="hok">OK</button></dialog>
+<div id="toast" role="status" hidden></div>
+<!--/BADAN-->
+<script src="config.js"></script><script src="vendor/three.min.js" defer></script><script src="adegan.js" defer></script><script src="app.js" defer></script>
+</body></html>

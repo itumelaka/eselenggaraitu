@@ -1,0 +1,35 @@
+# eSelenggara ITU
+
+Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
+
+- **Paparan:** PWA statik di GitHub Pages. Peta 3D guna three.js 0.149 (dalam `vendor/`).
+- **Pelayan:** Google Apps Script (`backend/Kod.gs`).
+- **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
+- **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `STAFF` eICT (dibaca sahaja).
+
+Repo ini awam. Jangan simpan nama staf, e-mel, ID Sheet atau rahsia di sini.
+
+## Aliran tiket
+
+1. Pelapor hantar aduan biasa atau kecemasan. Kerja berjadual membuka tiket sendiri.
+2. Bos agih kepada staf atau staf ganti.
+3. Staf mula kerja, kemudian hantar catatan, gambar dan alat ganti yang digunakan.
+4. Bos sahkan selesai, atau pulangkan dengan sebab.
+
+Jika staf tak dapat baiki sendiri: staf nyatakan sebab, sebut harga direkod, bos luluskan satu kontraktor, staf rekod kos sebenar dan invois, kemudian bos sahkan.
+
+Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos atau harga kontraktor.
+
+## Fail
+
+| Fail | Kegunaan |
+| --- | --- |
+| `index.html`, `gaya.css`, `app.js` | Paparan |
+| `adegan.js` | Peta 3D |
+| `config.js` | URL Apps Script dan Client ID (awam) |
+| `sw.js` | Cache rangka paparan; data tiket tidak disimpan |
+| `backend/` | Kod Apps Script dan contoh tetapan |
+| `demo/` | Demo dengan data rekaan, menjalankan `Kod.gs` sebenar |
+| `tests/` | `node --test tests/*.test.js` |
+
+Pemasangan: [docs/PASANG.md](docs/PASANG.md). Setiap keluaran: naikkan versi dalam `config.js` dan `sw.js` bersama-sama.

@@ -1,0 +1,75 @@
+const {test, beforeEach} = require('node:test'), A = require('node:assert'), fs = require('fs'), vm = require('vm'), P = require('path');
+const src = f => fs.readFileSync(P.join(__dirname, '..', f), 'utf8');
+let c, tok;
+const G = {mime:'image/jpeg', base64:'/9j/abc'};
+beforeEach(() => {
+  c = vm.createContext({console:{warn() {}, error() {}, log() {}}});
+  vm.runInContext(src('demo/gas-tiruan.js') + "\nconst SHEET_ID='s',EICT_SHEET_ID='e',CLIENT_ID='c',PORTAL_URL='https://x/';\n" + src('backend/Kod.gs') + '\nthis.TAB=TAB;this.sesiBaru_=sesiBaru_;', c);
+  const s = c.TIRUAN.db.s = {}; for (const k in c.TAB) s[k] = [[...c.TAB[k]]];
+  s.LOKASI.push(['Reban A','Reban',true], ['Lama','Reban',false]); s.KATEGORI.push(['Elektrik',true]);
+  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false]);
+  c.TIRUAN.db.e = {STAFF:[['BIL'], ['1','9','Pelapor','','','lapor@gmail.com'], ['2','8','Lain','','','lain@gmail.com']]};
+  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com'})) tok[k] = c.sesiBaru_(e);
+});
+const call = (w, action, data) => JSON.parse(c.doPost({postData:{length:9, contents:JSON.stringify({action, token:tok[w], data})}}));
+const ok = (w, a, d) => { const r = call(w, a, d); A.equal(r.ok, true, a + ' ' + r.error); return r.result; };
+const no = (w, a, d, e) => A.deepEqual(call(w, a, d), {ok:false, error:e});
+const baru = (x = {}) => { c.TIRUAN.cache && Object.keys(c.TIRUAN.cache).filter(k => k.startsWith('had')).forEach(k => delete c.TIRUAN.cache[k]); return ok('p', 'cipta', {jenis:'Kecemasan', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati', keterangan:'', ...x}); };
+const T = n => ok('b', 'data').tiket.find(t => t.no === n), v = n => ({no:n, versi:T(n).versi});
+
+test('aliran biasa: agih, mula, siap dengan alat ganti, bos sahkan', () => {
+  const n = baru(); A.match(n, /^SEL-20\d\d-0001$/);
+  no('s1', 'mula', v(n), 'FORBIDDEN'); no('s1', 'agih', {...v(n), staf:'S1'}, 'FORBIDDEN');
+  ok('b', 'agih', {...v(n), staf:'S1'}); ok('s1', 'mula', v(n));
+  no('s1', 'siap', {...v(n), catatan:'Tukar kapasitor'}, 'PHOTO');
+  ok('s1', 'siap', {...v(n), catatan:'Tukar kapasitor', gambar:G, alat:[{nama:'Kapasitor', kuantiti:2, harga:12.35}]});
+  A.equal(T(n).status, 'Menunggu pengesahan'); A.equal(T(n).kosAlat, 24.7);
+  no('s1', 'sahkan', v(n), 'FORBIDDEN');
+  ok('b', 'pulang', {...v(n), sebab:'Masih bising'}); A.equal(T(n).status, 'Dalam tindakan');
+  ok('s1', 'siap', {...v(n), catatan:'Ketatkan skru', alat:[{nama:'Skru', kuantiti:1, harga:1}]}); A.equal(T(n).kosAlat, 25.7);
+  ok('b', 'sahkan', v(n)); A.equal(T(n).status, 'Selesai');
+  no('b', 'batal', {...v(n), sebab:'tersilap'}, 'STATE');
+});
+test('aliran kontraktor: sebut harga, lulus, kos sebenar', () => {
+  const n = baru(); ok('b', 'agih', {...v(n), staf:'S1'}); ok('s1', 'mula', v(n));
+  ok('s1', 'kontraktor', {...v(n), sebab:'Perlu kren'}); 
+  ok('s1', 'sebutharga', {...v(n), kontraktor:'Syarikat A', telefon:'0123', jumlah:900}); ok('b', 'sebutharga', {...v(n), kontraktor:'Syarikat B', jumlah:800});
+  const h = T(n).harga; A.equal(h[0].telefon, '0123');
+  no('s1', 'lulus', {...v(n), id:h[1].id}, 'FORBIDDEN'); ok('b', 'lulus', {...v(n), id:h[1].id});
+  A.deepEqual(T(n).harga.map(x => x.status), ['TIDAK DIPILIH','LULUS']); A.equal(T(n).kosLulus, 800);
+  no('s1', 'siap', {...v(n), catatan:'Siap semua', gambar:G}, 'INPUT');
+  ok('s1', 'siap', {...v(n), catatan:'Siap semua', gambar:G, kosKontraktor:850, invois:'INV1'});
+  ok('b', 'pulang', {...v(n), sebab:'Belum kemas'}); A.equal(T(n).status, 'Kerja kontraktor');
+});
+test('kontraktor ditolak kembali kepada staf', () => {
+  const n = baru(); ok('b', 'agih', {...v(n), staf:'S1'}); ok('s1', 'mula', v(n)); ok('s1', 'kontraktor', {...v(n), sebab:'Perlu kren'});
+  ok('s1', 'sebutharga', {...v(n), kontraktor:'Syarikat A', jumlah:9}); ok('b', 'tolak', {...v(n), sebab:'Cuba dahulu'});
+  A.equal(T(n).status, 'Dalam tindakan'); A.equal(T(n).harga[0].status, 'DITOLAK');
+});
+test('staf tanpa e-mel: bos boleh isi bagi pihak, staf lain tidak', () => {
+  const n = baru(); ok('b', 'agih', {...v(n), staf:'S2'}); no('s1', 'mula', v(n), 'FORBIDDEN'); ok('b', 'mula', v(n));
+  const m = baru(); ok('b', 'agih', {...v(m), staf:'S1'}); no('b', 'mula', v(m), 'FORBIDDEN');
+});
+test('pelapor hanya nampak tiket sendiri, tanpa kos atau nota', () => {
+  const n = baru({gambar:G}); ok('b', 'agih', {...v(n), staf:'G'}); ok('g', 'mula', v(n)); ok('g', 'kontraktor', {...v(n), sebab:'Rahsia harga'});
+  A.equal(ok('q', 'data').tiket.length, 0); no('q', 'gambar', {no:n}, 'FORBIDDEN');
+  const d = ok('p', 'data'); A.equal(d.tiket.length, 1); A.doesNotMatch(JSON.stringify(d), /Rahsia|kosLulus|@/); A.deepEqual(d.pasukan, []); A.equal(ok('p', 'gambar', {no:n}).mime, 'image/jpeg');
+});
+test('sesi, versi lapuk, input dan had', () => {
+  no('x', 'data', {}, 'SESSION'); no('zzz', 'data', {}, 'SESSION'); no('b', '__proto__', {}, 'REQUEST'); no('b', 'toString', {}, 'REQUEST');
+  const n = baru(), lama = v(n); ok('b', 'agih', {...lama, staf:'S1'}); no('b', 'agih', {...lama, staf:'G'}, 'CONFLICT'); no('b', 'agih', {...v(n), staf:'X'}, 'INPUT');
+  no('p', 'cipta', {jenis:'Kecemasan', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati'}, 'RATE');
+  no('q', 'cipta', {jenis:'Kecemasan', lokasi:'Lama', kategori:'Elektrik', tajuk:'Kipas mati'}, 'INPUT');
+  no('q', 'cipta', {jenis:'Berjadual', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati'}, 'INPUT');
+});
+test('jadual: buka tiket sekali, sambung selepas disahkan', () => {
+  const hari = vm.runInContext('hari_(new Date())', c);
+  ok('b', 'jadual', {kerja:'Uji genset', lokasi:'Reban A', kategori:'Elektrik', kekerapan:'w1', tarikh:hari, staf:'S1'}); c.jadualHarian();
+  let d = ok('b', 'data'); A.equal(d.tiket.length, 1); const n = d.tiket[0].no;
+  ok('s1', 'mula', v(n)); ok('s1', 'siap', {...v(n), catatan:'Genset baik', gambar:G}); ok('b', 'sahkan', v(n)); c.jadualHarian();
+  d = ok('b', 'data'); A.equal(d.tiket.length, 1); A.ok(d.jadual[0].tarikh > hari);
+  const f = (a, b) => vm.runInContext(`tambahTempoh_('${a}','${b}')`, c);
+  A.equal(f('2027-01-31', 'm1'), '2027-02-28'); A.equal(f('2026-12-31', 'w1'), '2027-01-07'); A.equal(f('2028-02-29', 'm12'), '2029-02-28');
+  ok('b', 'jadualPadam', {id:d.jadual[0].id}); A.equal(ok('b', 'data').jadual.length, 0);
+});
+test('teks pengguna ditulis sebagai teks, bukan formula', () => A.equal(vm.runInContext("sel_('=IMPORTXML(1)')", c), "'=IMPORTXML(1)"));
