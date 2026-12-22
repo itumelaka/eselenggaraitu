@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ada dalam Script Properties. */
-const VERSI_API = '1.0.0';
+const VERSI_API = '1.1.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KEKERAPAN = ['w1','w2','m1','m3','m6','m12'];
@@ -202,11 +202,11 @@ function ubah_(u, d, dari, fn) {
     return t;
   });
 }
-// Kerja staf: hanya staf yang ditugaskan. Bos boleh mengisi bagi pihak staf yang belum ada e-mel.
+// Kerja staf: hanya staf yang ditugaskan. ADMIN boleh mengisi bagi pihak sesiapa, bos hanya bagi staf yang belum ada e-mel.
 function perluPetugas_(u, t) {
   if (t.STAF && t.STAF === u.id) return;
   const p = baca_('PASUKAN').find(x => x.ID === t.STAF);
-  if (bos_(u) && p && !p.EMEL) return;
+  if (p && (u.peranan === 'ADMIN' || bos_(u) && !p.EMEL)) return;
   throw Error('FORBIDDEN');
 }
 function agih_(u, d) {

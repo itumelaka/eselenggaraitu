@@ -5,7 +5,7 @@ const C = window.TETAPAN, DEMO = window.DEMO || null, KS = 'eselenggara.sesi', K
 const FREQ = {w1:'Setiap minggu', w2:'Setiap 2 minggu', m1:'Setiap bulan', m3:'Setiap 3 bulan', m6:'Setiap 6 bulan', m12:'Setiap tahun'};
 const TUTUP = ['Selesai','Batal'], LANGKAH = ['Baharu','Dalam tindakan','Menunggu pengesahan','Selesai'], LUAR = ['Baharu','Perlu kontraktor','Kerja kontraktor','Menunggu pengesahan','Selesai'];
 const RALAT = {SESSION:'Sesi tamat. Log masuk semula.', ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun yang berdaftar.', CLAIMS:'Identiti Google gagal disahkan.', CODE:'Log masuk tamat tempoh. Cuba semula.', FORBIDDEN:'Anda tidak dibenarkan membuat tindakan ini.', INPUT:'Semak semula maklumat yang diisi.', CONFLICT:'Tiket ini baru dikemas kini oleh orang lain. Data terkini sudah dimuatkan, sila semak dan cuba lagi.', STATE:'Status tiket sudah berubah. Data terkini sudah dimuatkan.', RATE:'Tunggu 10 saat sebelum menghantar tiket seterusnya.', PHOTO:'Gambar selepas siap diperlukan.', CONFIG:'Sistem belum siap dipasang. Hubungi pentadbir.'};
-let D = null, token = '', sibuk = false, toastT, dibuka = null;
+let D = null, token = '', sibuk = false, toastT, muatT, dibuka = null;
 
 /* ---------- Tarikh, wang ---------- */
 const BUL = ['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogos','Sep','Okt','Nov','Dis'], HARI = ['Ahad','Isnin','Selasa','Rabu','Khamis','Jumaat','Sabtu'], H = 36e5;
@@ -32,13 +32,15 @@ async function api(action, data = {}) {
 }
 const mesej = e => e instanceof TypeError || e.name === 'TimeoutError' || e.name === 'SyntaxError' ? 'Tiada sambungan ke pelayan. Semak internet, kemudian muat semula sebelum cuba lagi.' : e.message;
 async function buat(btn, fn) {
-  if (sibuk) return; sibuk = true; document.body.classList.add('sibuk'); if (btn) btn.disabled = true;
+  if (sibuk) return; sibuk = true; clearTimeout(muatT); muatT = setTimeout(() => papar('muat', true), 150); document.body.classList.add('sibuk'); if (btn) btn.disabled = true;
   try { await fn(); }
   catch (e) {
     if (['CONFLICT','STATE'].includes(e.kod)) { try { await muat(); if (dibuka) butiran(dibuka); } catch {} }
     const x = $('dlg').open && $('err'); if (x) { x.textContent = mesej(e); x.scrollIntoView({block:'nearest'}); } else toast(mesej(e));
-  } finally { sibuk = false; document.body.classList.remove('sibuk'); if (btn) btn.disabled = false; }
+  } finally { sibuk = false; clearTimeout(muatT); papar('muat', false); document.body.classList.remove('sibuk'); if (btn) btn.disabled = false; }
 }
+// Popover duduk di lapisan teratas, jadi ia nampak walaupun ada dialog terbuka.
+function papar(id, buka) { const x = $(id); if (x.matches(':popover-open')) x.hidePopover(); if (buka) x.showPopover(); }
 async function muat() { D = await api('data'); lukis(); }
 function tamat() { token = ''; D = null; try { sessionStorage.removeItem(KS); } catch {} $('dlg').close(); lukis(); }
 
@@ -110,7 +112,7 @@ function laporan() {
 /* ---------- Popup ---------- */
 function tunjuk(html) { $('kad').innerHTML = `<button class="btn g x" data-x>Tutup</button>` + html; $('kad').scrollTop = 0; if (!$('dlg').open) $('dlg').showModal(); }
 function hasil(no, cap, tajuk, nota, k) { $('dlg').close(); $('hno').textContent = no; $('hcap').textContent = cap; $('hh').textContent = tajuk; $('hp').textContent = nota || ''; $('t3d').classList.toggle('k', !!k); $('hasil').showModal(); }
-function toast(m, undo) { $('toast').innerHTML = esc(m) + (undo ? '<button>Batal</button>' : ''); $('toast').hidden = false; if (undo) $('toast').querySelector('button').onclick = () => { $('toast').hidden = true; undo(); }; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, undo ? 8000 : 5000); }
+function toast(m, undo) { $('toast').innerHTML = esc(m) + (undo ? '<button>Batal</button>' : ''); papar('toast', true); $('toast').onclick = e => { papar('toast', false); if (undo && e.target.closest('button')) undo(); }; clearTimeout(toastT); toastT = setTimeout(() => papar('toast', false), undo ? 8000 : 5000); }
 function tempat(nama) {
   dibuka = null; const a = D.tiket.filter(t => t.lokasi === nama);
   tunjuk(`<h2 id="dh">${esc(nama)}</h2><p class="m">${a.filter(buka).length} tiket terbuka, ${a.filter(t => t.status === 'Selesai').length} selesai${a.some(kos) ? ', kos ' + rm(a.reduce((n, t) => n + kos(t), 0)) : ''}</p><div style="margin:14px 0">${senarai(a.filter(buka), 'Tiada kerja terbuka di sini.')}</div><button class="btn" data-lapor="${esc(nama)}">Lapor kerosakan di sini</button>`);
@@ -118,8 +120,8 @@ function tempat(nama) {
 const fieldSebab = (id, l) => `<label for="${id}">${l}<textarea id="${id}" rows="2" maxlength="800"></textarea></label>`;
 const alatBaris = () => `<div class="alat"><label>Alat ganti<input data-a="nama" maxlength="90" placeholder="Contoh: kapasitor"></label><label>Bil.<input data-a="kuantiti" type="number" min="0" step="any" value="1"></label><label>RM seunit<input data-a="harga" type="number" min="0" step="0.01" inputmode="decimal"></label><button type="button" class="btn g" data-ax aria-label="Buang baris">✕</button></div>`;
 function tindakan(t) {
-  const p = D.pasukan.find(x => x.id === t.staf), wakil = bos() && p && !p.adaEmel, petugas = t.staf && (t.staf === D.saya.id || wakil), st = t.status, luar = st === 'Kerja kontraktor'; let h = '';
-  const nota = wakil ? `<p class="m">${esc(p.nama)} belum ada e-mel, jadi bos boleh isi bagi pihaknya.</p>` : '';
+  const p = D.pasukan.find(x => x.id === t.staf), wakil = p && p.id !== D.saya.id && (P() === 'ADMIN' || bos() && !p.adaEmel), petugas = t.staf && (t.staf === D.saya.id || wakil), st = t.status, luar = st === 'Kerja kontraktor'; let h = '';
+  const nota = wakil ? `<p class="m">${p.adaEmel ? 'Pentadbir ICT mengisi bagi pihak ' + esc(p.nama) : esc(p.nama) + ' belum ada e-mel, jadi bos boleh isi bagi pihaknya'}.</p>` : '';
   if (st === 'Menunggu pengesahan') h += bos() ? `<div class="box"><h3>Pengesahan bos</h3>${t.kosKontraktor > t.kosLulus && t.jalan === 'KONTRAKTOR' ? `<p class="err">Kos kontraktor ${rm(t.kosKontraktor - t.kosLulus)} lebih daripada yang diluluskan.</p>` : ''}<label for="nota">Catatan (wajib jika dipulangkan)<textarea id="nota" rows="2" maxlength="800"></textarea></label><button class="btn" data-a1="sahkan">Sahkan selesai</button><button class="btn bad" data-a1="pulang">Pulangkan</button></div>` : '<div class="box">Menunggu bos sahkan kerja ini.</div>';
   if (petugas && st === 'Baharu') h += `<div class="box">${nota}<button class="btn" data-a1="mula">Mula kerja</button></div>`;
   if (petugas && (st === 'Dalam tindakan' || luar)) h += `<div class="box"><h3>${luar ? 'Kontraktor dah siap' : 'Kerja dah siap'}</h3>${nota}${fieldSebab('nota', 'Apa yang dibuat?')}${luar ? `<div class="f"><label for="kk">Kos sebenar (RM)<input id="kk" type="number" min="0" step="0.01" inputmode="decimal" value="${t.kosKontraktor || t.kosLulus}"></label><label for="iv">No. invois<input id="iv" maxlength="60" value="${esc(t.invois)}"></label></div>` : ''}<div id="alat"></div><button type="button" class="btn g" data-at>Tambah alat ganti</button><label for="bukti" style="margin-top:12px">Gambar selepas siap${t.selepas ? ' (sudah ada, boleh ganti)' : ''}<input id="bukti" type="file" accept="image/*"></label><button class="btn" data-a1="siap">Hantar untuk pengesahan</button></div>`;

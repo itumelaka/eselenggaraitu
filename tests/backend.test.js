@@ -7,9 +7,9 @@ beforeEach(() => {
   vm.runInContext(src('demo/gas-tiruan.js') + "\nconst SHEET_ID='s',EICT_SHEET_ID='e',CLIENT_ID='c',PORTAL_URL='https://x/';\n" + src('backend/Kod.gs') + '\nthis.TAB=TAB;this.sesiBaru_=sesiBaru_;', c);
   const s = c.TIRUAN.db.s = {}; for (const k in c.TAB) s[k] = [[...c.TAB[k]]];
   s.LOKASI.push(['Reban A','Reban',true], ['Lama','Reban',false]); s.KATEGORI.push(['Elektrik',true]);
-  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false]);
+  s.PASUKAN.push(['B','Bos','bos@dvs.gov.my','BOS',true], ['S1','Satu','sa.tu@gmail.com','STAF',true], ['S2','Dua','','STAF',true], ['G','Ganti','ganti@gmail.com','GANTI',true], ['X','Keluar','x@gmail.com','STAF',false], ['A','ICT','itumelaka@gmail.com','ADMIN',true]);
   c.TIRUAN.db.e = {STAFF:[['BIL'], ['1','9','Pelapor','','','lapor@gmail.com'], ['2','8','Lain','','','lain@gmail.com']]};
-  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com'})) tok[k] = c.sesiBaru_(e);
+  tok = {}; for (const [k, e] of Object.entries({b:'bos@dvs.gov.my', a:'itu.melaka@gmail.com', s1:'satu@gmail.com', g:'ganti@gmail.com', p:'lapor@gmail.com', q:'lain@gmail.com', x:'x@gmail.com'})) tok[k] = c.sesiBaru_(e);
 });
 const call = (w, action, data) => JSON.parse(c.doPost({postData:{length:9, contents:JSON.stringify({action, token:tok[w], data})}}));
 const ok = (w, a, d) => { const r = call(w, a, d); A.equal(r.ok, true, a + ' ' + r.error); return r.result; };
@@ -49,6 +49,11 @@ test('kontraktor ditolak kembali kepada staf', () => {
 test('staf tanpa e-mel: bos boleh isi bagi pihak, staf lain tidak', () => {
   const n = baru(); ok('b', 'agih', {...v(n), staf:'S2'}); no('s1', 'mula', v(n), 'FORBIDDEN'); ok('b', 'mula', v(n));
   const m = baru(); ok('b', 'agih', {...v(m), staf:'S1'}); no('b', 'mula', v(m), 'FORBIDDEN');
+});
+test('admin boleh guna semua fungsi, dengan atau tanpa titik dalam e-mel', () => {
+  const n = baru(); no('a', 'mula', v(n), 'FORBIDDEN');
+  ok('a', 'agih', {...v(n), staf:'S1'}); no('b', 'mula', v(n), 'FORBIDDEN'); ok('a', 'mula', v(n));
+  ok('a', 'siap', {...v(n), catatan:'Tukar kapasitor', gambar:G}); ok('a', 'sahkan', v(n)); A.equal(T(n).status, 'Selesai');
 });
 test('pelapor hanya nampak tiket sendiri, tanpa kos atau nota', () => {
   const n = baru({gambar:G}); ok('b', 'agih', {...v(n), staf:'G'}); ok('g', 'mula', v(n)); ok('g', 'kontraktor', {...v(n), sebab:'Rahsia harga'});

@@ -6,7 +6,7 @@
   const s = T.db.s = {}; for (const k in TAB) s[k] = [TAB[k].slice()];
   LOK.forEach(l => s.LOKASI.push([l[0], l[1], true]));
   g.KATEGORI_ITU.forEach(k => s.KATEGORI.push([k, true]));
-  [['BOS','Bos unit','bos@dvs.gov.my','BOS'], ['S1','Staf 1','s1@gmail.com','STAF'], ['S2','Staf 2','','STAF'], ['G1','Staf 3','g1@gmail.com','GANTI']].forEach(p => s.PASUKAN.push([...p, true]));
+  [['BOS','Bos unit','bos@dvs.gov.my','BOS'], ['S1','Staf 1','s1@gmail.com','STAF'], ['S2','Staf 2','','STAF'], ['G1','Staf 3','g1@gmail.com','GANTI'], ['A1','Pentadbir ICT','ict@gmail.com','ADMIN']].forEach(p => s.PASUKAN.push([...p, true]));
   const N = {S1:'Staf 1', S2:'Staf 2', G1:'Staf 3'}; let n = 0;
   const j = [['Uji genset','Bangunan Pentadbiran','Mesin dan peralatan','w1',0,'S1'], ['Cuci kipas dan pelindung','Reban Ayam Pedaging','Pengudaraan dan aircond','m1',1,'S2'], ['Semak talian air dan nipple','Reban Puyuh A','Paip dan air','m1',3,'S1'], ['Gris rantai dan galas mesin','Unit Pemprosesan','Mesin dan peralatan','w2',5,'S2'], ['Servis aircond','Makmal Penyelidikan','Pengudaraan dan aircond','m3',12,'S1']];
   j.forEach((x, i) => s.JADUAL.push(['J' + i, x[0], x[1], x[2], x[3], hari_(new Date(now + x[4] * 24 * H)), x[5], true]));
@@ -34,6 +34,6 @@
     s.TIKET.push([no, new Date(at), jenis, lok, kat, tajuk, ket, 'Pelapor Contoh', 'pelapor@gmail.com', st, status, status !== 'Baharu' ? new Date(at + h * .1 * H) : '', siap ? new Date(at + h * .2 * H) : '', status === 'Selesai' ? new Date(at + h * .22 * H) : '', luar ? 'KONTRAKTOR' : 'DALAMAN', luar && luar[2] ? luar[0] : '', luar && luar[2] ? luar[1] : '', luar && luar[2] ? luar[2] : '', luar && luar[2] ? 'INV-001' : '', kos, '', '', img, 1]);
   });
   jadualHarian();
-  const E = {bos:'bos@dvs.gov.my', s1:'s1@gmail.com', g1:'g1@gmail.com', lapor:'pelapor@gmail.com'};
-  g.DEMO = {tanpaCetak:true, siapa:'bos', token() { return sesiBaru_(E[this.siapa]); }, async panggil(r) { await new Promise(f => setTimeout(f, 120)); return JSON.parse(doPost({postData:{length:9, contents:JSON.stringify(r)}})); }};
+  const E = {bos:'bos@dvs.gov.my', admin:'ict@gmail.com', s1:'s1@gmail.com', g1:'g1@gmail.com', lapor:'pelapor@gmail.com'};
+  g.DEMO = {tanpaCetak:true, siapa:'bos', token() { return sesiBaru_(E[this.siapa]); }, async panggil(r) { await new Promise(f => setTimeout(f, 450)); return JSON.parse(doPost({postData:{length:9, contents:JSON.stringify(r)}})); }};
 })(window);
