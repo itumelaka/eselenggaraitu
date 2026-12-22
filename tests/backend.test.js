@@ -17,6 +17,7 @@ const no = (w, a, d, e) => A.deepEqual(call(w, a, d), {ok:false, error:e});
 const baru = (x = {}) => { c.TIRUAN.cache && Object.keys(c.TIRUAN.cache).filter(k => /^(had|kadar)/.test(k)).forEach(k => delete c.TIRUAN.cache[k]); return ok('p', 'cipta', {jenis:'Kecemasan', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati', keterangan:'', ...x}); };
 const T = n => ok('b', 'data').tiket.find(t => t.no === n), v = n => ({no:n, versi:T(n).versi});
 
+const kutip = () => { c.hantarWhatsApp(); return c.TIRUAN.wa.splice(0); };
 test('aliran biasa: agih, mula, siap dengan alat ganti, bos sahkan', () => {
   const n = baru(); A.match(n, /^SEL-20\d\d-0001$/);
   no('s1', 'mula', v(n), 'FORBIDDEN'); no('s1', 'agih', {...v(n), staf:'S1'}, 'FORBIDDEN');
@@ -121,10 +122,10 @@ test('CSP hanya benarkan URL backend sendiri', () => {
   const api = /API:'([^']+)'/.exec(src('config.js'))[1]; A.ok(src('index.html').includes(`connect-src 'self' ${api} https://script.googleusercontent.com;`));
 });
 test('WhatsApp: hanya bos dan staf yang perlu bertindak, kegagalan tidak menghalang tiket', () => {
-  const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, ke = () => W.splice(0).map(w => [w.payload.target, w.payload.message.split('\n')[0]]);
+  const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, ke = () => kutip().map(w => [w.payload.target, w.payload.message.split('\n')[0]]);
   P[1][5] = '012-345 6789'; P[2][5] = 198765432; P[7][5] = '0111111111';
   baru(); A.deepEqual(ke(), []);
-  c.TIRUAN.props.FONNTE_TOKEN = 't'; const n = baru(); A.equal(W[0].headers.Authorization, 't'); A.doesNotMatch(W[0].payload.message, /@/);
+  c.TIRUAN.props.FONNTE_TOKEN = 't'; const n = baru(); A.equal(W.length, 0); c.hantarWhatsApp(); A.equal(W[0].headers.Authorization, 't'); A.doesNotMatch(W[0].payload.message, /@/);
   A.deepEqual(ke(), [['60123456789', '🚨 *KECEMASAN*']]);
   ok('b', 'agih', {...v(n), staf:'S1'}); ok('s1', 'mula', v(n)); ok('s1', 'siap', {...v(n), catatan:'Tukar kapasitor', gambar:G}); ok('b', 'pulang', {...v(n), sebab:'Masih bising'});
   A.deepEqual(ke().map(x => x[0]), ['60198765432', '60123456789', '60198765432']);
@@ -136,23 +137,33 @@ test('WhatsApp: tugasan baharu dimaklumkan kepada semua staf dan pentadbir ICT, 
   const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa; c.TIRUAN.props.FONNTE_TOKEN = 't';
   const no = {BOS:'0120000001', STAF:'0120000002', GANTI:'0120000004', ADMIN:'0120000005', PANTAU:'0120000006'}; P.slice(1).forEach(r => { r[5] = no[r[3]]; });
   const s2 = P.find(r => r[0] === 'S2'); s2[5] = '0120000003';
-  const n = baru({jenis:'Aduan biasa'}); W.splice(0); ok('b', 'agih', {...v(n), staf:'S1'});
-  const [a, b, ...x] = W.splice(0).map(w => w.payload); A.equal(x.length, 0);
+  const n = baru({jenis:'Aduan biasa'}); kutip(); ok('b', 'agih', {...v(n), staf:'S1'});
+  const [a, b, ...x] = kutip().map(w => w.payload); A.equal(x.length, 0);
   A.equal(a.target, '60120000002'); A.match(a.message, /^🔧 \*Tugasan baharu untuk anda\*/);
   A.deepEqual(b.target.split(',').sort(), ['60120000003','60120000004','60120000005']);
   A.match(b.message, /^📋 \*Tugasan baharu untuk Satu\*\n[^]*Untuk makluman sahaja\. Satu yang akan buat kerja ini\.\n[^]*👉 Lihat tiket:/); A.doesNotMatch(b.message, /Mula kerja/);
-  s2[5] = no.STAF; ok('b', 'agih', {...v(n), staf:'G'}); W.splice(0); ok('b', 'agih', {...v(n), staf:'S1'}); A.deepEqual(W.splice(0).map(w => w.payload.target.split(',').sort()), [['60120000002'], ['60120000004','60120000005']]);
+  s2[5] = no.STAF; ok('b', 'agih', {...v(n), staf:'G'}); kutip(); ok('b', 'agih', {...v(n), staf:'S1'}); A.deepEqual(kutip().map(w => w.payload.target.split(',').sort()), [['60120000002'], ['60120000004','60120000005']]);
   A.equal(call('g', 'mula', v(n)).error, 'FORBIDDEN');
 });
+test('WhatsApp: Fonnte tergendala: tiket siap serta-merta, cuba semula tiga kali, mesej lapuk dibuang', () => {
+  const X = c.TIRUAN, baki = () => Object.keys(X.props).filter(k => k.startsWith('WA_')), rehat = () => { delete X.cache.waRehat; };
+  Object.keys(X.props).filter(k => k.startsWith('WA_')).forEach(k => delete X.props[k]); rehat();
+  X.props.FONNTE_TOKEN = 't'; X.db.s.PASUKAN[1][5] = '0120000001'; X.rosak = true;
+  A.match(baru(), /^SEL-/); A.equal(baki().length, 1);
+  c.hantarWhatsApp(); A.equal(baki().length, 1); c.hantarWhatsApp(); A.equal(JSON.parse(X.props[baki()[0]]).cuba, 1);
+  X.rosak = false; rehat(); A.equal(kutip().length, 1); A.equal(baki().length, 0);
+  X.rosak = true; baru(); for (let i = 0; i < 3; i++) { rehat(); c.hantarWhatsApp(); } A.equal(baki().length, 0);
+  X.rosak = false; rehat(); baru(); const k = baki()[0]; X.props[k] = JSON.stringify({...JSON.parse(X.props[k]), masa:Date.now() - 73e5}); A.equal(kutip().length, 0); A.equal(baki().length, 0);
+});
 test('WhatsApp: format mesej, input pelapor dibersihkan, butang yang disebut wujud', () => {
-  const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, m = () => W.splice(0).map(w => w.payload.message)[0], semua = [];
+  const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, m = () => kutip().map(w => w.payload.message)[0], semua = [];
   P[1][5] = '0123456789'; P[2][5] = '0198765432'; P[2][1] = 'STAF CONTOH BIN REKAAN'; c.TIRUAN.props.FONNTE_TOKEN = 't';
   const lihat = () => { const x = m(); semua.push(x); return x; };
   const n = baru({jenis:'Aduan biasa', tajuk:'> *Paip* _bocor_ {name} ~x~'});
   A.match(lihat(), /^🔔 \*Tiket baharu\*\n\*Reban A\*\nPaip bocor name x\n\nPelapor: Pelapor, \d+:\d\d (pagi|tengah hari|petang|malam)\nTiket: SEL-\d{4}-0001\n\n👉 Pilih staf dan tekan \*Agih tugas\*:\nx$/);
   ok('b', 'agih', {...v(n), staf:'S1'}); A.match(lihat(), /^🔧 \*Tugasan baharu untuk anda\*\n[^]*👉 Tekan \*Mula kerja\* bila sampai:/);
   ok('s1', 'mula', v(n)); ok('s1', 'kontraktor', {...v(n), sebab:'Perlu *kren*\nbesar'}); A.match(lihat(), /^👷 [^]*Diminta oleh: Staf Contoh\nSebab: Perlu kren besar\n/);
-  ok('b', 'tolak', {...v(n), sebab:'Buat sendiri'}); A.equal(W.length, 0);
+  ok('b', 'tolak', {...v(n), sebab:'Buat sendiri'}); A.equal(kutip().length, 0);
   ok('s1', 'siap', {...v(n), catatan:'Tukar paip', gambar:G, alat:[{nama:'Paip', kuantiti:1, harga:35}]}); A.match(lihat(), /^✅ [^]*Disiapkan: Staf Contoh\nKos alat ganti: RM 35.00\nTiket/);
   ok('b', 'pulang', {...v(n), sebab:'Masih bocor'}); A.match(lihat(), /^🔁 \*Kerja dipulangkan\*[^]*Sebab: Masih bocor\n/);
   const k = baru(); A.match(lihat(), /^🚨 \*KECEMASAN\*\n/); ok('b', 'agih', {...v(k), staf:'S1'}); A.match(lihat(), /^🚨 \*KECEMASAN: Tugasan baharu untuk anda\*\n/);

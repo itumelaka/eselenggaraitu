@@ -15,9 +15,9 @@
   });
   const uuid = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
   g.SpreadsheetApp = {openById:id => ({getSheetByName:t => db[id] && db[id][t] ? sheet(db[id][t]) : null}), flush() {}};
-  g.LockService = {getScriptLock:() => ({waitLock() {}, releaseLock() {}})};
+  g.LockService = {getScriptLock:() => ({waitLock() {}, releaseLock() {}}), getUserLock:() => ({tryLock:() => true, releaseLock() {}})};
   g.CacheService = {getScriptCache:() => ({get:k => cache[k] && cache[k][1] > Date.now() ? cache[k][0] : null, put:(k, v, s) => { cache[k] = [v, Date.now() + s * 1000]; }, remove:k => { delete cache[k]; }})};
-  g.PropertiesService = {getScriptProperties:() => ({getProperty:k => props[k] || null, setProperty:(k, v) => { props[k] = v; }})};
+  g.PropertiesService = {getScriptProperties:() => ({getProperty:k => props[k] || null, setProperty:(k, v) => { props[k] = v; }, getKeys:() => Object.keys(props), deleteProperty:k => { delete props[k]; }})};
   g.MailApp = {sendEmail:m => { mail.push(m); }};
   g.UrlFetchApp = {fetch:(url, o) => { if (TIRUAN.rosak) throw Error('rangkaian'); wa.push({url, ...o}); return {getContentText:() => JSON.stringify({status:true})}; }};
   g.Utilities = {

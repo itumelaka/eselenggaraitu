@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.6.1';
+const VERSI_API = '1.6.2';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -452,9 +452,30 @@ function wa_(orang, t, tanda, tajuk, butir, arahan) {
     if (!ke.length) return;
     const cemas = t.JENIS === 'Kecemasan';
     const kepala = cemas ? '🚨 *KECEMASAN' + (tajuk === 'Tiket baharu' ? '' : ': ' + tajuk) + '*' : tanda + ' *' + tajuk + '*';
-    const r = fonnte_(ke, [kepala, '*' + waTeks_(t.LOKASI, 80) + '*', waTeks_(t.TAJUK, 90), ''].concat(butir, 'Tiket: ' + t.NO, '', '👉 ' + arahan + ':', PORTAL_URL.replace(/^https:\/\/|\/$/g, '')).join('\n'));
-    if (r && r !== 'OK') console.warn('WhatsApp gagal: ' + t.NO + ' ' + r);
+    baris_(ke.join(','), [kepala, '*' + waTeks_(t.LOKASI, 80) + '*', waTeks_(t.TAJUK, 90), ''].concat(butir, 'Tiket: ' + t.NO, '', '👉 ' + arahan + ':', PORTAL_URL.replace(/^https:\/\/|\/$/g, '')).join('\n'), 0, Date.now());
   } catch (e) { console.warn('WhatsApp gagal: ' + t.NO); }
+}
+/* Mesej dibariskan dahulu, kemudian dihantar oleh trigger setiap minit. Fonnte pernah mengambil masa lebih 60 saat, dan pengguna tidak patut menunggu. */
+let waBil = 0;
+function baris_(ke, mesej, cuba, masa) {
+  const p = PropertiesService.getScriptProperties();
+  if (p.getProperty('FONNTE_TOKEN')) p.setProperty('WA_' + masa + '_' + String(waBil++).padStart(3, '0') + '_' + rawak_().slice(0, 6), JSON.stringify({ke, mesej, cuba, masa}));
+}
+/* Trigger setiap minit. Gagal: rehat 10 minit, cuba paling banyak 3 kali. Mesej yang lebih 2 jam dibuang; e-mel sudah pun dihantar. */
+function hantarWhatsApp() {
+  const p = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), l = LockService.getUserLock();
+  if (cache.get('waRehat') || !l.tryLock(100)) return;
+  try {
+    for (const k of p.getKeys().filter(x => x.startsWith('WA_')).sort().slice(0, 20)) {
+      const m = JSON.parse(p.getProperty(k)); p.deleteProperty(k);
+      if (Date.now() - m.masa > 72e5) { console.warn('WhatsApp lapuk dibuang'); continue; }
+      let r; try { r = fonnte_(m.ke.split(','), m.mesej); } catch (e) { r = 'Fonnte tidak menjawab'; }
+      if (r === 'OK') continue;
+      console.warn('WhatsApp gagal: ' + r);
+      if (m.cuba < 2) baris_(m.ke, m.mesej, m.cuba + 1, m.masa);
+      cache.put('waRehat', '1', 600); return;
+    }
+  } finally { l.releaseLock(); }
 }
 /* Pulangkan 'OK', sebab kegagalan, atau '' jika Fonnte belum ditetapkan. */
 function fonnte_(ke, mesej) {
@@ -482,8 +503,9 @@ function sediakan() {
   });
   const p = PropertiesService.getScriptProperties();
   if (!p.getProperty('FOLDER_GAMBAR')) p.setProperty('FOLDER_GAMBAR', DriveApp.createFolder('eSelenggara ITU - Gambar').getId());
-  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'jadualHarian').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.getProjectTriggers().filter(t => ['jadualHarian','hantarWhatsApp'].includes(t.getHandlerFunction())).forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('jadualHarian').timeBased().everyDays(1).atHour(7).inTimezone('Asia/Kuala_Lumpur').create();
+  ScriptApp.newTrigger('hantarWhatsApp').timeBased().everyMinutes(1).create();
   console.log('Siap. Baki kuota e-mel hari ini: ' + MailApp.getRemainingDailyQuota() + (p.getProperty('GOOGLE_CLIENT_SECRET') ? '' : '. GOOGLE_CLIENT_SECRET belum diisi.'));
 }
 
