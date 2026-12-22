@@ -1,9 +1,10 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ada dalam Script Properties. */
-const VERSI_API = '1.1.0';
+const VERSI_API = '1.2.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
+const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
 const KEKERAPAN = ['w1','w2','m1','m3','m6','m12'];
 const TAB = {
   TIKET:['NO','DICIPTA','JENIS','LOKASI','KATEGORI','TAJUK','KETERANGAN','PELAPOR','PELAPOR_EMEL','STAF','STATUS','MULA','SIAP','DISAHKAN','JALAN','KONTRAKTOR','KOS_LULUS','KOS_KONTRAKTOR','NO_INVOIS','KOS_ALAT','JADUAL_ID','GAMBAR_SEBELUM','GAMBAR_SELEPAS','VERSI'],
@@ -15,7 +16,7 @@ const TAB = {
   KATEGORI:['NAMA','AKTIF'],
   PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF']
 };
-const RALAT = ['REQUEST','SESSION','ACCOUNT','CLAIMS','CODE','FORBIDDEN','INPUT','CONFLICT','RATE','PHOTO','STATE','CONFIG'];
+const RALAT = ['REQUEST','SESSION','ACCOUNT','CLAIMS','CODE','FORBIDDEN','INPUT','CONFLICT','RATE','PHOTO','STATE','CONFIG','ADA'];
 
 function doGet() { return json_({service:'eSelenggara ITU', version:VERSI_API}); }
 function doPost(e) {
@@ -31,7 +32,7 @@ function doPost(e) {
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const TINDAKAN_ = {data:data_, cipta:cipta_, agih:agih_, mula:mula_, siap:siap_, kontraktor:kontraktor_, sebutharga:sebutHarga_, lulus:lulus_, tolak:tolak_, sahkan:sahkan_, pulang:pulang_, batal:batal_, jadual:simpanJadual_, jadualPadam:padamJadual_, gambar:gambar_};
+const TINDAKAN_ = {data:data_, cipta:cipta_, agih:agih_, mula:mula_, siap:siap_, kontraktor:kontraktor_, sebutharga:sebutHarga_, lulus:lulus_, tolak:tolak_, sahkan:sahkan_, pulang:pulang_, batal:batal_, jadual:simpanJadual_, jadualPadam:padamJadual_, lokasi:tambahLokasi_, gambar:gambar_};
 function laksana_(action, token, data) {
   if (action === 'login') return login_(data);
   if (action === 'logout') { if (tokenSah_(token)) CacheService.getScriptCache().remove(kunciSesi_(token)); return true; }
@@ -334,6 +335,19 @@ function padamJadual_(u, d) {
   perluBos_(u);
   kunci_(() => { const j = baca_('JADUAL').find(x => x.ID === d.id); if (!j) throw Error('INPUT'); j.AKTIF = d.pulih === true; tulis_('JADUAL', j); });
   return true;
+}
+/* Hanya pentadbir ICT. Nama yang pernah dinyahaktifkan dalam Sheet dihidupkan semula. */
+function tambahLokasi_(u, d) {
+  if (u.peranan !== 'ADMIN') throw Error('FORBIDDEN');
+  const nama = teks_(d.nama, 3, 60).replace(/\s+/g, ' ');
+  if (!KUMPULAN.includes(d.kumpulan)) throw Error('INPUT');
+  return kunci_(() => {
+    const l = baca_('LOKASI').find(x => String(x.NAMA).trim().toLowerCase() === nama.toLowerCase());
+    if (l && aktif_(l.AKTIF)) throw Error('ADA');
+    if (l) { l.KUMPULAN = d.kumpulan; l.AKTIF = true; tulis_('LOKASI', l); return l.NAMA; }
+    tambah_('LOKASI', {NAMA:nama, KUMPULAN:d.kumpulan, AKTIF:true});
+    return nama;
+  });
 }
 /* Dijalankan setiap pagi oleh trigger: buka tiket bagi kerja yang sudah sampai tarikh. */
 function jadualHarian() {

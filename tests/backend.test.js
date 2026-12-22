@@ -78,3 +78,11 @@ test('jadual: buka tiket sekali, sambung selepas disahkan', () => {
   ok('b', 'jadualPadam', {id:d.jadual[0].id}); A.equal(ok('b', 'data').jadual.length, 0);
 });
 test('teks pengguna ditulis sebagai teks, bukan formula', () => A.equal(vm.runInContext("sel_('=IMPORTXML(1)')", c), "'=IMPORTXML(1)"));
+test('tambah lokasi: pentadbir ICT sahaja, terus boleh dipakai', () => {
+  const l = {nama:'  Surau   ITU ', kumpulan:'Bangunan'};
+  for (const w of ['b','s1','p']) no(w, 'lokasi', l, 'FORBIDDEN');
+  A.equal(ok('a', 'lokasi', l), 'Surau ITU'); no('a', 'lokasi', {...l, nama:'surau itu'}, 'ADA');
+  no('a', 'lokasi', {nama:'Stor', kumpulan:'Lain'}, 'INPUT'); no('a', 'lokasi', {nama:'  a ', kumpulan:'Reban'}, 'INPUT');
+  A.ok(ok('p', 'data').lokasi.some(x => x.nama === 'Surau ITU' && x.kumpulan === 'Bangunan')); A.match(baru({lokasi:'Surau ITU'}), /^SEL-/);
+  A.equal(ok('a', 'lokasi', {nama:'lama', kumpulan:'Reban'}), 'Lama'); A.equal(ok('a', 'data').lokasi.filter(x => x.nama === 'Lama').length, 1);
+});

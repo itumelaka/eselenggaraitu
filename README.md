@@ -2,7 +2,7 @@
 
 Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 
-- **Paparan:** PWA statik di GitHub Pages. Peta 3D guna three.js 0.149 (dalam `vendor/`).
+- **Paparan:** PWA statik di GitHub Pages.
 - **Pelayan:** Google Apps Script (`backend/Kod.gs`).
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
 - **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `STAFF` eICT (dibaca sahaja).
@@ -20,12 +20,13 @@ Jika staf tak dapat baiki sendiri: staf nyatakan sebab, sebut harga direkod, bos
 
 Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos atau harga kontraktor.
 
+Pentadbir ICT boleh tambah lokasi dari Papan (butang *Tambah lokasi*). Untuk sembunyikan lokasi, tukar `AKTIF` kepada FALSE dalam tab `LOKASI`.
+
 ## Fail
 
 | Fail | Kegunaan |
 | --- | --- |
 | `index.html`, `gaya.css`, `app.js` | Paparan |
-| `adegan.js` | Peta 3D |
 | `config.js` | URL Apps Script dan Client ID (awam) |
 | `sw.js` | Cache rangka paparan; data tiket tidak disimpan |
 | `backend/` | Kod Apps Script dan contoh tetapan |

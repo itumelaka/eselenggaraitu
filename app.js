@@ -4,7 +4,7 @@ const $ = i => document.getElementById(i), esc = s => String(s ?? '').replace(/[
 const C = window.TETAPAN, DEMO = window.DEMO || null, KS = 'eselenggara.sesi', KP = 'eselenggara.pending';
 const FREQ = {w1:'Setiap minggu', w2:'Setiap 2 minggu', m1:'Setiap bulan', m3:'Setiap 3 bulan', m6:'Setiap 6 bulan', m12:'Setiap tahun'};
 const TUTUP = ['Selesai','Batal'], LANGKAH = ['Baharu','Dalam tindakan','Menunggu pengesahan','Selesai'], LUAR = ['Baharu','Perlu kontraktor','Kerja kontraktor','Menunggu pengesahan','Selesai'];
-const RALAT = {SESSION:'Sesi tamat. Log masuk semula.', ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun yang berdaftar.', CLAIMS:'Identiti Google gagal disahkan.', CODE:'Log masuk tamat tempoh. Cuba semula.', FORBIDDEN:'Anda tidak dibenarkan membuat tindakan ini.', INPUT:'Semak semula maklumat yang diisi.', CONFLICT:'Tiket ini baru dikemas kini oleh orang lain. Data terkini sudah dimuatkan, sila semak dan cuba lagi.', STATE:'Status tiket sudah berubah. Data terkini sudah dimuatkan.', RATE:'Tunggu 10 saat sebelum menghantar tiket seterusnya.', PHOTO:'Gambar selepas siap diperlukan.', CONFIG:'Sistem belum siap dipasang. Hubungi pentadbir.'};
+const RALAT = {SESSION:'Sesi tamat. Log masuk semula.', ACCOUNT:'Akaun ini tiada dalam senarai staf ITU. Pilih akaun yang berdaftar.', CLAIMS:'Identiti Google gagal disahkan.', CODE:'Log masuk tamat tempoh. Cuba semula.', FORBIDDEN:'Anda tidak dibenarkan membuat tindakan ini.', INPUT:'Semak semula maklumat yang diisi.', CONFLICT:'Tiket ini baru dikemas kini oleh orang lain. Data terkini sudah dimuatkan, sila semak dan cuba lagi.', STATE:'Status tiket sudah berubah. Data terkini sudah dimuatkan.', RATE:'Tunggu 10 saat sebelum menghantar tiket seterusnya.', ADA:'Lokasi dengan nama itu sudah ada.', PHOTO:'Gambar selepas siap diperlukan.', CONFIG:'Sistem belum siap dipasang. Hubungi pentadbir.'};
 let D = null, token = '', sibuk = false, toastT, muatT, dibuka = null;
 
 /* ---------- Tarikh, wang ---------- */
@@ -80,12 +80,23 @@ const stafOpts = v => opts(D.pasukan.map(p => [p.id, p.nama + (p.peranan === 'GA
 const palang = (a, f = x => x) => { const m = Math.max(.01, ...a.map(x => x[1])); return a.length ? a.map(([n, v]) => `<div class="bar"><span>${esc(n)}</span><div><i style="width:${v / m * 100}%"></i></div><b>${f(v)}</b></div>`).join('') : '<p class="none">Tiada rekod.</p>'; };
 const kira = (a, f, v = () => 1) => { const m = new Map(); a.forEach(t => m.set(f(t), (m.get(f(t)) || 0) + v(t))); return [...m].filter(x => x[1]).sort((x, y) => y[1] - x[1]); };
 
-let kunciPeta = '';
+const IKON = {
+  reban:'<path fill="var(--r)" d="M4 30 24 12h52l20 18z"/><path fill="var(--b)" d="M8 30h84v26H8z"/><path fill="var(--d)" d="M8 30h84v4H8zM14 40h40v9H14z"/><path stroke="var(--b)" stroke-width="2" d="M22 40v9m8-9v9m8-9v9m8-9v9"/><circle cx="74" cy="44" r="9" fill="var(--d)"/><path stroke="var(--r)" stroke-width="3" d="M74 37v14m-7-7h14"/>',
+  bangunan:'<path fill="var(--r)" d="M12 10h76v6H12z"/><path fill="var(--b)" d="M16 16h68v40H16z"/><path fill="var(--d)" d="M23 23h10v8H23zm15 0h10v8H38zm15 0h10v8H53zm15 0h10v8H68zM23 38h10v8H23zm45 0h10v8H68zM43 38h15v18H43z"/>',
+  kilang:'<path fill="var(--r)" d="M18 26 44 10v16L70 10v16L96 10v16h8v4H18z"/><path fill="var(--b)" d="M18 28h92v28H18z"/><path fill="var(--d)" d="M28 38h22v18H28zM60 38h12v8H60zm18 0h12v8H78z"/><path fill="var(--b)" d="M124 18h28v38h-28z"/><path fill="var(--r)" d="m124 18 14-12 14 12z"/><path fill="var(--d)" d="M144 18h8v38h-8zM110 34h14v5h-14z"/><path fill="var(--b)" d="M162 24h24v32h-24z"/><path fill="var(--r)" d="m162 24 12-10 12 10z"/><path fill="var(--d)" d="M179 24h7v32h-7z"/>'
+};
+const KUMPULAN = [['Bangunan','Bangunan ITU'],['Reban','Reban'],['Unit ladang','Unit ladang']];
+function lot(l) {
+  const lebar = l.nama === 'Unit Pemprosesan', ikon = lebar ? IKON.kilang : l.kumpulan === 'Reban' ? IKON.reban : IKON.bangunan;
+  return `<button class="lot ${lebar ? 'lebar' : ''} ${l.cemas ? 'cemas' : l.n ? 'buka' : ''}" data-lok="${esc(l.nama)}" aria-label="${esc(l.nama)}: ${l.n} tiket terbuka${l.cemas ? ', ada kecemasan' : ''}"><svg viewBox="0 0 ${lebar ? 200 : 100} 60" aria-hidden="true">${ikon}</svg><span>${esc(l.nama)}${lebar ? '<br>Sembelihan ayam' : ''}</span>${l.n ? `<i>${l.n}</i>` : ''}</button>`;
+}
 function papan() {
   const o = D.tiket.filter(buka), k = o.filter(t => t.jenis === 'Kecemasan'), u = o.filter(t => !t.staf), sah = o.filter(t => t.status === 'Menunggu pengesahan'), luar = o.filter(t => /ontraktor/.test(t.status)), mg = D.jadual.filter(j => lagi(j.tarikh) <= 7), kt = k.filter(t => !t.staf), saya = o.filter(t => t.staf === D.saya.id);
   $('ptajuk').textContent = kt.length ? kt.length + ' kecemasan belum diagih' : k.length ? k.length + ' kecemasan sedang diurus' : o.length ? 'Tiada kecemasan, ' + o.length + ' tiket terbuka' : 'Semua tiket selesai';
-  const data = D.lokasi.map(l => { const a = o.filter(t => t.lokasi === l.nama); return {...l, n:a.length, cemas:a.some(t => t.jenis === 'Kecemasan')}; }), kunci = JSON.stringify(data);
-  if (window.Adegan && Adegan.mula($('adegan'), tempat)) { if (kunci !== kunciPeta) { kunciPeta = kunci; Adegan.isi(data); } } else $('adegan').hidden = true;
+  const data = D.lokasi.map(l => { const a = o.filter(t => t.lokasi === l.nama); return {...l, n:a.length, cemas:a.some(t => t.jenis === 'Kecemasan')}; });
+  const ladang = l => l.kumpulan === 'Reban' || l.kumpulan === 'Unit ladang', lots = f => `<div class="lots">${data.filter(f).map(lot).join('')}</div>`, kilang = l => l.nama === 'Unit Pemprosesan';
+  $('pelan').innerHTML = `<div class="bgn"><h3>Bangunan ITU</h3>${lots(l => !ladang(l))}</div><div><h3>Ladang</h3>${lots(l => l.kumpulan === 'Reban')}${lots(l => l.kumpulan === 'Unit ladang' && !kilang(l))}${lots(kilang)}</div>`;
+  $('tambahlok').hidden = P() !== 'ADMIN';
   const angka = [['Kecemasan terbuka', k.length, 'buka|Kecemasan'], ['Belum diagih', u.length, 'agih|'], ['Perlu disahkan', sah.length, 'Menunggu pengesahan|'], ['Kontraktor luar', luar.length, 'luar|'], ['Jadual dalam 7 hari', mg.length, 'J']];
   const lulus = luar.filter(t => t.status === 'Perlu kontraktor');
   $('papanisi').innerHTML = `<div class="figs">${angka.map((f, i) => `<button data-f="${f[2]}" class="${!i && f[1] ? 'hot' : ''}"><b>${f[1]}</b><span>${f[0]}</span></button>`).join('')}</div><div class="two"><div>${bos() ?
@@ -173,6 +184,12 @@ function borangJadual(id) {
   if ($('jx')) $('jx').onclick = e => buat(e.target, async () => { await api('jadualPadam', {id:j.id}); await muat(); $('dlg').close(); toast('Jadual dipadam.', () => buat(null, async () => { await api('jadualPadam', {id:j.id, pulih:true}); await muat(); })); });
 }
 
+function borangLokasi() {
+  dibuka = null;
+  tunjuk(`<h2 id="dh">Tambah lokasi</h2><p class="m" style="margin-bottom:16px">Lokasi baharu terus muncul di papan, borang lapor dan jadual.</p><form id="lf"><label for="ln">Nama lokasi<input id="ln" required minlength="3" maxlength="60" autocomplete="off" placeholder="Contoh: Surau"></label><label for="lk">Kumpulan<select id="lk">${opts(KUMPULAN)}</select></label><button class="btn">Simpan lokasi</button><p class="err" id="err" role="alert" style="margin-top:10px"></p></form>`);
+  $('lf').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => { const nama = await api('lokasi', {nama:v('ln'), kumpulan:$('lk').value}); await muat(); $('dlg').close(); toast(nama + ' ditambah.'); }); };
+}
+
 /* ---------- Navigasi ---------- */
 const TAB = {papan:'Papan', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','tiket','jadual','laporan','lapor'] : staf() ? ['papan','tiket','jadual','lapor'] : ['lapor','tiket'];
 const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), pandangan = () => { const a = izin(), h = location.hash.slice(1); return !D ? 'masuk' : a.includes(h) ? h : a[0]; };
@@ -204,7 +221,7 @@ $('google').onclick = e => buat(e.target, masuk); $('keluar').onclick = () => { 
 $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak').hidden = true; $('hok').onclick = () => $('hasil').close(); $('dlg').onclose = () => { dibuka = null; };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-t]'); if (!b) return; const d = b.dataset;
-  if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j); else if ('putar' in d) Adegan.putar(+d.putar);
+  if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi();
   else if ('lapor' in d) { $('dlg').close(); pergi('lapor'); $('loc').value = d.lapor; }
   else if ('f' in d) { if (d.f === 'J') return pergi('jadual'); const [s, j] = d.f.split('|'); tapis(s, j, ''); }
   else if ('at' in d) { $('alat').insertAdjacentHTML('beforeend', alatBaris()); $('alat').lastElementChild.querySelector('input').focus(); } else if ('ax' in d) b.closest('.alat').remove();
