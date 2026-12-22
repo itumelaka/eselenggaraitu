@@ -2,17 +2,13 @@
 
 Dikemas kini 22 Disember 2026. Versi semasa: PWA 1.6.0, backend 1.6.0. Tanda `[x]` dan buang baris bila selesai.
 
-## 1. Makluman WhatsApp (Fonnte)
+## 1. WhatsApp (Fonnte)
 
-Kod sudah dideploy tetapi belum aktif. E-mel berfungsi seperti biasa sementara itu.
+Aktif sejak 22 Disember 2026. Mesej ujian ke nombor pentadbir sudah sampai. Yang tinggal:
 
-- [ ] Daftar akaun Fonnte menggunakan akaun ITU.
-- [ ] Imbas kod QR dengan telefon khas ITU.
-- [ ] Isi `TELEFON` Pentadbir ICT dalam tab `PASUKAN`, untuk menerima mesej ujian.
-- [ ] Isi Script Property `FONNTE_TOKEN`. Jangan letak token di tempat lain.
-- [ ] Jalankan `ujiWhatsApp` dan pastikan mesej sampai.
-- [ ] Isi `TELEFON` bos dan staf.
-- [ ] Kemas kini manual: buang ayat "Makluman WhatsApp belum diaktifkan".
+- [ ] Pastikan bos dan staf menerima WhatsApp semasa ujian di bahagian 2. Setakat ini belum ada mesej dihantar kepada mereka.
+- [ ] Semak pelan Free pada 22 Januari 2027 (tarikh yang tertera dalam Fonnte): adakah kuota 1,000 mesej diperbaharui sendiri?
+- Berterusan: telefon ITU perlu hidup dan ada internet. Jika status dalam Fonnte bukan `connect`, sambung semula dengan QR. E-mel kekal sebagai sandaran.
 
 ## 2. Ujian dengan pengguna sebenar
 

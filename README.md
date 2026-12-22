@@ -33,7 +33,7 @@ Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos
 
 **Peranan:** `BOS` (agih, lulus, sahkan, jadual), `STAF` dan `GANTI` (buat kerja), `ADMIN` (semua fungsi dan tambah lokasi), `PANTAU` (lihat sahaja, bermula di Ringkasan), pelapor (tiket sendiri sahaja).
 
-**Makluman:** e-mel kepada bos, staf dan pelapor. WhatsApp melalui Fonnte hanya untuk perkara yang perlukan tindakan bos atau staf, dan **belum aktif** sehingga `FONNTE_TOKEN` dan `TELEFON` diisi.
+**Makluman:** e-mel kepada bos, staf dan pelapor. WhatsApp melalui Fonnte (aktif sejak 22 Disember 2026) hanya untuk perkara yang perlukan tindakan bos atau staf. Telefon ITU perlu kekal hidup dan bersambung; jika terputus, buka Fonnte dan sambung semula dengan QR. E-mel tetap dihantar sebagai sandaran.
 
 **Kalendar:** satu paparan bulanan untuk pasukan dan pengarah (bukan pelapor). Kerja siap ikut tarikh siap, tiket terbuka ikut tarikh dibuka, jadual ikut giliran. Cuti umum, cuti sekolah dan awal bulan Hijrah dibaca dari tab `CUTI` (`TARIKH`, `HINGGA`, `NAMA`, `JENIS`, `NOTA`, `AKTIF`); `JENIS` ialah `Cuti umum`, `Cuti sekolah` atau `Bulan Hijrah`. Senarai awal meliputi 2026 dan 2027 untuk Melaka; tambah tahun baharu terus dalam Sheet. Bos dan Pentadbir ICT boleh tekan satu hari untuk menambah selenggara berkala.
 
