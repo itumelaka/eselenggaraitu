@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.6.0';
+const VERSI_API = '1.6.1';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -264,6 +264,7 @@ function agih_(u, d) {
   });
   makluman_(t, 'Tugasan untuk ' + p.NAMA, [p.EMEL]);
   waStaf_(t, '🔧', 'Tugasan baharu untuk anda', [], t.STATUS === ST.BAHARU ? 'Tekan *Mula kerja* bila sampai' : 'Buka tiket dan sambung kerja ini');
+  waLain_(t, '📋', 'Tugasan baharu untuk ' + waNama_(p.NAMA), ['Untuk makluman sahaja. ' + waNama_(p.NAMA) + ' yang akan buat kerja ini.'], 'Lihat tiket');
   return true;
 }
 function mula_(u, d) {
@@ -428,7 +429,7 @@ function makluman_(t, tajuk, kepada) {
     catch (e) { console.warn('E-mel gagal: ' + t.NO); }
   });
 }
-// WhatsApp hanya untuk perkara yang perlukan tindakan bos atau staf. Tanpa FONNTE_TOKEN atau nombor telefon, e-mel sahaja dihantar.
+// WhatsApp untuk perkara yang perlukan tindakan bos atau staf; tugasan baharu juga dimaklumkan kepada semua staf dan pentadbir ICT. Tanpa FONNTE_TOKEN atau nombor telefon, e-mel sahaja dihantar.
 function telefon_(v) {
   const n = String(v === undefined || v === null ? '' : v).replace(/\D/g, ''), t = n.startsWith('60') ? n : n.startsWith('0') ? '6' + n : '60' + n;
   return /^601\d{8,9}$/.test(t) ? t : '';
@@ -440,6 +441,11 @@ function waMasa_(d) { const k = new Date(d.getTime() + 288e5), j = k.getUTCHours
 function waRM_(n) { return 'RM ' + (+n || 0).toFixed(2); }
 function waBos_(t, tanda, tajuk, butir, arahan) { wa_(pasukan_().filter(p => p.PERANAN === 'BOS'), t, tanda, tajuk, butir, arahan); }
 function waStaf_(t, tanda, tajuk, butir, arahan) { wa_(pasukan_().filter(p => p.ID === t.STAF), t, tanda, tajuk, butir, arahan); }
+// Makluman kepada staf lain, staf ganti dan pentadbir ICT; staf yang ditugaskan (atau nombor yang sama) tidak dihantar dua kali.
+function waLain_(t, tanda, tajuk, butir, arahan) {
+  const semua = pasukan_(), p = semua.find(x => x.ID === t.STAF), nombor = p ? telefon_(p.TELEFON) : '';
+  wa_(semua.filter(x => ['STAF','GANTI','ADMIN'].includes(x.PERANAN) && x.ID !== t.STAF && telefon_(x.TELEFON) !== nombor), t, tanda, tajuk, butir, arahan);
+}
 function wa_(orang, t, tanda, tajuk, butir, arahan) {
   try {
     const ke = Array.from(new Set(orang.map(p => telefon_(p.TELEFON)).filter(Boolean)));

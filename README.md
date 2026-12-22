@@ -7,7 +7,7 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
 - **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `PELAPOR` (`NAMA`, `EMEL`, `AKTIF`). Akaun yang tiada dalam dua tab itu, atau `AKTIF` bukan TRUE, ditolak.
 
-Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.6.0, backend 1.6.0)
+Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.6.0, backend 1.6.1)
 
 Dokumen: [manual pengguna (PDF)](docs/Manual-eSelenggara-ITU.pdf) · [pemasangan](docs/PASANG.md) · [kerja tinggal](docs/BAKI.md)
 
@@ -33,7 +33,7 @@ Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos
 
 **Peranan:** `BOS` (agih, lulus, sahkan, jadual), `STAF` dan `GANTI` (buat kerja), `ADMIN` (semua fungsi dan tambah lokasi), `PANTAU` (lihat sahaja, bermula di Ringkasan), pelapor (tiket sendiri sahaja).
 
-**Makluman:** e-mel kepada bos, staf dan pelapor. WhatsApp melalui Fonnte (aktif sejak 22 Disember 2026) hanya untuk perkara yang perlukan tindakan bos atau staf. Telefon ITU perlu kekal hidup dan bersambung; jika terputus, buka Fonnte dan sambung semula dengan QR. E-mel tetap dihantar sebagai sandaran.
+**Makluman:** e-mel kepada bos, staf dan pelapor. WhatsApp melalui Fonnte (aktif sejak 22 Disember 2026) untuk perkara yang perlukan tindakan bos atau staf. Tugasan baharu juga dimaklumkan kepada semua staf, staf ganti dan pentadbir ICT, dengan nama staf yang ditugaskan. Telefon ITU perlu kekal hidup dan bersambung; jika terputus, buka Fonnte dan sambung semula dengan QR. E-mel tetap dihantar sebagai sandaran.
 
 **Kalendar:** satu paparan bulanan untuk pasukan dan pengarah (bukan pelapor). Kerja siap ikut tarikh siap, tiket terbuka ikut tarikh dibuka, jadual ikut giliran. Cuti umum, cuti sekolah dan awal bulan Hijrah dibaca dari tab `CUTI` (`TARIKH`, `HINGGA`, `NAMA`, `JENIS`, `NOTA`, `AKTIF`); `JENIS` ialah `Cuti umum`, `Cuti sekolah` atau `Bulan Hijrah`. Senarai awal meliputi 2026 dan 2027 untuk Melaka; tambah tahun baharu terus dalam Sheet. Bos dan Pentadbir ICT boleh tekan satu hari untuk menambah selenggara berkala.
 

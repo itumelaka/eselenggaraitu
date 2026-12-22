@@ -132,6 +132,18 @@ test('WhatsApp: hanya bos dan staf yang perlu bertindak, kegagalan tidak menghal
   for (const [a, b] of [['0123456789','60123456789'], ['+60 11-1234 5678','601112345678'], [123456789,'60123456789'], ['06-2345678',''], ['',''], ['abc','']]) A.equal(c.telefon_(a), b);
   A.ok(!JSON.stringify(ok('b', 'data')).includes('123456789'));
 });
+test('WhatsApp: tugasan baharu dimaklumkan kepada semua staf dan pentadbir ICT, arahan hanya kepada yang ditugaskan', () => {
+  const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa; c.TIRUAN.props.FONNTE_TOKEN = 't';
+  const no = {BOS:'0120000001', STAF:'0120000002', GANTI:'0120000004', ADMIN:'0120000005', PANTAU:'0120000006'}; P.slice(1).forEach(r => { r[5] = no[r[3]]; });
+  const s2 = P.find(r => r[0] === 'S2'); s2[5] = '0120000003';
+  const n = baru({jenis:'Aduan biasa'}); W.splice(0); ok('b', 'agih', {...v(n), staf:'S1'});
+  const [a, b, ...x] = W.splice(0).map(w => w.payload); A.equal(x.length, 0);
+  A.equal(a.target, '60120000002'); A.match(a.message, /^🔧 \*Tugasan baharu untuk anda\*/);
+  A.deepEqual(b.target.split(',').sort(), ['60120000003','60120000004','60120000005']);
+  A.match(b.message, /^📋 \*Tugasan baharu untuk Satu\*\n[^]*Untuk makluman sahaja\. Satu yang akan buat kerja ini\.\n[^]*👉 Lihat tiket:/); A.doesNotMatch(b.message, /Mula kerja/);
+  s2[5] = no.STAF; ok('b', 'agih', {...v(n), staf:'G'}); W.splice(0); ok('b', 'agih', {...v(n), staf:'S1'}); A.deepEqual(W.splice(0).map(w => w.payload.target.split(',').sort()), [['60120000002'], ['60120000004','60120000005']]);
+  A.equal(call('g', 'mula', v(n)).error, 'FORBIDDEN');
+});
 test('WhatsApp: format mesej, input pelapor dibersihkan, butang yang disebut wujud', () => {
   const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, m = () => W.splice(0).map(w => w.payload.message)[0], semua = [];
   P[1][5] = '0123456789'; P[2][5] = '0198765432'; P[2][1] = 'STAF CONTOH BIN REKAAN'; c.TIRUAN.props.FONNTE_TOKEN = 't';
