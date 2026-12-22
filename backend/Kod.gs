@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
- * Rahsia (GOOGLE_CLIENT_SECRET, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID) ada dalam Script Properties. */
-const VERSI_API = '1.4.0';
+ * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
+const VERSI_API = '1.5.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -14,7 +14,7 @@ const TAB = {
   JADUAL:['ID','KERJA','LOKASI','KATEGORI','KEKERAPAN','TARIKH_SETERUSNYA','STAF','AKTIF'],
   LOKASI:['NAMA','KUMPULAN','AKTIF'],
   KATEGORI:['NAMA','AKTIF'],
-  PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF'],
+  PASUKAN:['ID','NAMA','EMEL','PERANAN','AKTIF','TELEFON'],
   PELAPOR:['NAMA','EMEL','AKTIF'],
   AUDIT:['MASA','EMEL','TINDAKAN','BUTIRAN']
 };
@@ -224,6 +224,7 @@ function cipta_(u, d) {
     return o;
   });
   makluman_(t, 'Tiket baharu', emelBos_().concat(u.emel));
+  waBos_(t, 'Tiket baharu');
   return t.NO;
 }
 /* Satu pintu untuk semua perubahan status: kunci, semak versi, semak status asal, tulis, log. */
@@ -254,6 +255,7 @@ function agih_(u, d) {
     t.STAF = p.ID; log_(t.NO, u.nama, 'Diagih kepada ' + p.NAMA);
   });
   makluman_(t, 'Tugasan untuk ' + p.NAMA, [p.EMEL]);
+  waStaf_(t, 'Tugasan baharu untuk anda');
   return true;
 }
 function mula_(u, d) {
@@ -282,12 +284,14 @@ function siap_(u, d) {
     log_(t.NO, u.nama, 'Kerja siap, menunggu pengesahan', nota);
   });
   makluman_(t, 'Kerja siap, perlu disahkan', emelBos_());
+  waBos_(t, 'Kerja siap, perlu disahkan');
   return true;
 }
 function kontraktor_(u, d) {
   const sebab = teks_(d.sebab, 5, 800);
   const t = ubah_(u, d, [ST.TINDAKAN], t => { perluPetugas_(u, t); t.STATUS = ST.PERLU; t.JALAN = 'KONTRAKTOR'; log_(t.NO, u.nama, 'Perlu kontraktor luar', sebab); });
   makluman_(t, 'Perlu kontraktor luar', emelBos_());
+  waBos_(t, 'Perlu kontraktor luar');
   return true;
 }
 function sebutHarga_(u, d) {
@@ -331,6 +335,7 @@ function pulang_(u, d) {
   perluBos_(u); const sebab = teks_(d.sebab, 5, 800);
   const t = ubah_(u, d, [ST.SEMAK], t => { t.STATUS = t.JALAN === 'KONTRAKTOR' ? ST.KONTRAKTOR : ST.TINDAKAN; t.SIAP = ''; log_(t.NO, u.nama, 'Dipulangkan untuk dibaiki semula', sebab); });
   makluman_(t, 'Kerja dipulangkan', [emelStaf_(t.STAF)]);
+  waStaf_(t, 'Kerja dipulangkan, perlu dibuat semula');
   return true;
 }
 function batal_(u, d) {
@@ -400,7 +405,7 @@ function jadualHarian() {
     });
     return out;
   });
-  baru.forEach(t => makluman_(t, 'Kerja berjadual hari ini', [emelStaf_(t.STAF)]));
+  baru.forEach(t => { makluman_(t, 'Kerja berjadual hari ini', [emelStaf_(t.STAF)]); waStaf_(t, 'Kerja berjadual hari ini'); });
 }
 
 /* ---------- Makluman ---------- */
@@ -412,10 +417,33 @@ function makluman_(t, tajuk, kepada) {
     try { MailApp.sendEmail({to, name:'eSelenggara ITU', subject:(t.JENIS === 'Kecemasan' ? '[KECEMASAN] ' : '') + tajuk + ': ' + t.NO, body:badan}); }
     catch (e) { console.warn('E-mel gagal: ' + t.NO); }
   });
-  const p = PropertiesService.getScriptProperties(), bot = p.getProperty('TELEGRAM_BOT_TOKEN'), chat = p.getProperty('TELEGRAM_CHAT_ID');
-  if (!bot || !chat) return;
-  try { UrlFetchApp.fetch('https://api.telegram.org/bot' + bot + '/sendMessage', {method:'post', contentType:'application/json', muteHttpExceptions:true, payload:JSON.stringify({chat_id:chat, text:(t.JENIS === 'Kecemasan' ? '🚨 KECEMASAN\n' : '') + badan})}); }
-  catch (e) { console.warn('Telegram gagal: ' + t.NO); }
+}
+// WhatsApp hanya untuk perkara yang perlukan tindakan bos atau staf. Tanpa FONNTE_TOKEN atau nombor telefon, e-mel sahaja dihantar.
+function telefon_(v) {
+  const n = String(v === undefined || v === null ? '' : v).replace(/\D/g, ''), t = n.startsWith('60') ? n : n.startsWith('0') ? '6' + n : '60' + n;
+  return /^601\d{8,9}$/.test(t) ? t : '';
+}
+function waBos_(t, tajuk) { wa_(t, tajuk, pasukan_().filter(p => p.PERANAN === 'BOS')); }
+function waStaf_(t, tajuk) { wa_(t, tajuk, pasukan_().filter(p => p.ID === t.STAF)); }
+function wa_(t, tajuk, orang) {
+  try {
+    const ke = Array.from(new Set(orang.map(p => telefon_(p.TELEFON)).filter(Boolean)));
+    if (!ke.length) return;
+    const r = fonnte_(ke, [(t.JENIS === 'Kecemasan' ? '🚨 KECEMASAN: ' : '') + tajuk, t.NO, 'Lokasi: ' + t.LOKASI, 'Masalah: ' + String(t.TAJUK).replace(/\s+/g, ' '), PORTAL_URL].join('\n'));
+    if (r && r !== 'OK') console.warn('WhatsApp gagal: ' + t.NO + ' ' + r);
+  } catch (e) { console.warn('WhatsApp gagal: ' + t.NO); }
+}
+/* Pulangkan 'OK', sebab kegagalan, atau '' jika Fonnte belum ditetapkan. */
+function fonnte_(ke, mesej) {
+  const token = PropertiesService.getScriptProperties().getProperty('FONNTE_TOKEN');
+  if (!token) return '';
+  const r = JSON.parse(UrlFetchApp.fetch('https://api.fonnte.com/send', {method:'post', headers:{Authorization:token}, muteHttpExceptions:true, payload:{target:ke.join(','), message:mesej, countryCode:'0', preview:'false'}}).getContentText());
+  return r.status === true ? 'OK' : String(r.reason || 'tiada sebab').slice(0, 100);
+}
+/* Jalankan dari editor: hantar satu mesej ujian ke nombor TELEFON Pentadbir ICT dalam tab PASUKAN. */
+function ujiWhatsApp() {
+  const p = pasukan_().find(x => x.PERANAN === 'ADMIN' && telefon_(x.TELEFON));
+  console.log(p ? fonnte_([telefon_(p.TELEFON)], 'Ujian makluman eSelenggara ITU.') || 'FONNTE_TOKEN belum diisi.' : 'Isi TELEFON Pentadbir ICT dalam tab PASUKAN dahulu.');
 }
 
 /* ---------- Pemasangan: jalankan SEKALI dari editor ---------- */
@@ -424,7 +452,9 @@ function sediakan() {
   Object.keys(TAB).forEach(n => {
     const s = b.getSheetByName(n) || b.insertSheet(n);
     if (s.getLastRow() === 0) s.appendRow(TAB[n]);
-    const h = s.getRange(1, 1, 1, TAB[n].length).getValues()[0];
+    const r = s.getRange(1, 1, 1, TAB[n].length); let h = r.getValues()[0];
+    // Lajur baharu di hujung ditambah sendiri; tajuk sedia ada tidak disentuh.
+    if (h.every((x, i) => x === TAB[n][i] || (x === '' && h.slice(i).every(y => y === '')))) { r.setValues([TAB[n]]); h = TAB[n]; }
     if (h.join() !== TAB[n].join()) throw Error('Tajuk lajur tab ' + n + ' telah berubah. Betulkan dahulu.');
   });
   const p = PropertiesService.getScriptProperties();

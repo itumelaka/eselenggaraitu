@@ -5,7 +5,7 @@ cp gaya.css app.js config.js "$O/"; cp vendor/* "$O/vendor/"; cp assets/ikon-192
 { cat demo/gas-tiruan.js; echo "const SHEET_ID='s',CLIENT_ID='',PORTAL_URL='';"; cat backend/Kod.gs demo/lokasi.js demo/data.js; cat <<'J'
 document.getElementById('demo').innerHTML='<label for="role">Lihat sebagai<select id="role"><option value="bos">Bos unit</option><option value="admin">Pentadbir ICT</option><option value="pantau">Pengarah (pantau)</option><option value="s1">Staf 1</option><option value="g1">Staf ganti</option><option value="lapor">Pelapor</option></select></label>';
 document.getElementById('role').onchange=e=>{DEMO.siapa=e.target.value;eSelenggara.tukar()};
-document.getElementById('kaki').textContent='Demo dengan tiket, kos dan kontraktor rekaan. Perubahan hilang bila halaman dimuat semula. Tiada e-mel atau Telegram dihantar.';
+document.getElementById('kaki').textContent='Demo dengan tiket, kos dan kontraktor rekaan. Perubahan hilang bila halaman dimuat semula. Tiada e-mel atau WhatsApp dihantar.';
 J
 } > "$O/demo.js"
 { echo '<!DOCTYPE html><html lang="ms-MY"><head><meta charset="utf-8"><title>eSelenggara ITU</title>'

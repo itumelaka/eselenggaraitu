@@ -120,3 +120,15 @@ test('data bukan objek dan aksara tersembunyi', () => {
 test('CSP hanya benarkan URL backend sendiri', () => {
   const api = /API:'([^']+)'/.exec(src('config.js'))[1]; A.ok(src('index.html').includes(`connect-src 'self' ${api} https://script.googleusercontent.com;`));
 });
+test('WhatsApp: hanya bos dan staf yang perlu bertindak, kegagalan tidak menghalang tiket', () => {
+  const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, ke = () => W.splice(0).map(w => [w.payload.target, w.payload.message.split('\n')[0]]);
+  P[1][5] = '012-345 6789'; P[2][5] = 198765432; P[7][5] = '0111111111';
+  baru(); A.deepEqual(ke(), []);
+  c.TIRUAN.props.FONNTE_TOKEN = 't'; const n = baru(); A.equal(W[0].headers.Authorization, 't'); A.doesNotMatch(W[0].payload.message, /Pelapor|@/);
+  A.deepEqual(ke(), [['60123456789', '🚨 KECEMASAN: Tiket baharu']]);
+  ok('b', 'agih', {...v(n), staf:'S1'}); ok('s1', 'mula', v(n)); ok('s1', 'siap', {...v(n), catatan:'Tukar kapasitor', gambar:G}); ok('b', 'pulang', {...v(n), sebab:'Masih bising'});
+  A.deepEqual(ke().map(x => x[0]), ['60198765432', '60123456789', '60198765432']);
+  c.TIRUAN.rosak = true; const m = baru(); ok('b', 'agih', {...v(m), staf:'S1'}); A.equal(T(m).staf || 'S1', 'S1');
+  for (const [a, b] of [['0123456789','60123456789'], ['+60 11-1234 5678','601112345678'], [123456789,'60123456789'], ['06-2345678',''], ['',''], ['abc','']]) A.equal(c.telefon_(a), b);
+  A.ok(!JSON.stringify(ok('b', 'data')).includes('123456789'));
+});

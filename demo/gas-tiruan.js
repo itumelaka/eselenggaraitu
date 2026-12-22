@@ -1,6 +1,6 @@
 /* Tiruan kecil perkhidmatan Apps Script supaya Kod.gs yang sebenar boleh dijalankan dalam ujian dan demo. */
 (function (g) {
-  const db = {}, files = {}, cache = {}, props = {FOLDER_GAMBAR:'f'}, mail = [];
+  const db = {}, files = {}, cache = {}, props = {FOLDER_GAMBAR:'f'}, mail = [], wa = [];
   let n = 0;
   const sel = v => typeof v === 'string' && v[0] === "'" ? v.slice(1) : v;
   const sheet = rows => ({
@@ -19,6 +19,7 @@
   g.CacheService = {getScriptCache:() => ({get:k => cache[k] && cache[k][1] > Date.now() ? cache[k][0] : null, put:(k, v, s) => { cache[k] = [v, Date.now() + s * 1000]; }, remove:k => { delete cache[k]; }})};
   g.PropertiesService = {getScriptProperties:() => ({getProperty:k => props[k] || null, setProperty:(k, v) => { props[k] = v; }})};
   g.MailApp = {sendEmail:m => { mail.push(m); }};
+  g.UrlFetchApp = {fetch:(url, o) => { if (TIRUAN.rosak) throw Error('rangkaian'); wa.push({url, ...o}); return {getContentText:() => JSON.stringify({status:true})}; }};
   g.Utilities = {
     getUuid:uuid, DigestAlgorithm:{SHA_256:1}, computeDigest:(_, v) => v, base64EncodeWebSafe:v => v,
     formatDate:d => new Date(d.getTime() + 288e5).toISOString().slice(0, 10),
@@ -26,5 +27,5 @@
   };
   g.DriveApp = {getFolderById:() => ({createFile:b => { const id = 'g' + ++n; files[id] = b; return {getId:() => id}; }}), getFileById:id => ({getBlob:() => files[id], getParents:() => { let k = files[id].luar ? 'lain' : 'f'; return {hasNext:() => !!k, next:() => { const i = k; k = ''; return {getId:() => i}; }}; }})};
   g.ContentService = {MimeType:{JSON:1}, createTextOutput:s => ({setMimeType:() => s})};
-  g.TIRUAN = {db, files, cache, mail, props};
+  g.TIRUAN = {db, files, cache, mail, props, wa};
 })(typeof globalThis !== 'undefined' ? globalThis : window);
