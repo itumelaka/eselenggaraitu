@@ -22,8 +22,10 @@ window.PELAN = (() => {
       b('N', 'Luar Auditorium', 'pejabat', 772, 653, 22, 25, -5), b('33', 'Pejabat Pentadbiran', 'dewan', 762, 716, 58, 42, -8, ['Bangunan Pentadbiran', 'Pejabat Pentadbiran', 'Bilik Kuliah Merak', 'Unit Selenggara', 'Lobby Utama', 'Lobby Utama ITU']),
       b('34', 'Kompleks Makmal', 'dewan', 803, 597, 24, 46, -18, ['Makmal', 'Makmal Penyelidikan']), b('P', 'Pos Guard Main Gate', 'guard', 828, 739, 13, 11, -8, ['Pos Guard']),
       b('35', 'Unit Kuarantin', 'dewan', 825, 777, 39, 13, -8), b('36', 'Rumah Pam Air Utama ITU', 'pam', 851, 798, 21, 12, -8),
+      b('K', 'Kolam Tadahan Hujan', 'kolam', 249, 88, 130, 66),
       b('A', 'STP', 'stp', 30, 15, 44, 14, 0, ['STP', 'Sewage Treatment Plant']), b('B', 'Pos Guard Kedua (tidak aktif)', 'guard0', 26, 55, 10, 11, 0, ['Pos Guard Kedua']), b('C', 'Insinerator', 'cerobong', 137, 70, 14, 13), b('M', 'Lobby Kompleks Asrama Pegawai', 'pejabat', 700, 712, 12, 12)
     ],
+    kolam:[[182,55],[214,58],[256,61],[298,67],[313,78],[311,96],[294,113],[264,119],[226,126],[210,116],[196,94],[185,71]],
     kompleks:{luar:[[663,636],[712,628],[712,698],[677,706],[636,676]], lubang:[[679,653],[691,662],[688,680],[677,684],[666,672]]},
     sempadan:[[8,2],[62,4],[80,25],[190,33],[430,58],[545,80],[625,118],[700,180],[821,271],[760,350],[688,527],[770,540],[871,571],[838,640],[828,675],[848,754],[862,758],[878,779],[893,804],[866,822],[793,791],[770,770],[700,732],[600,674],[520,604],[420,542],[330,482],[260,402],[200,342],[170,292],[130,212],[80,140],[45,92],[28,84],[8,40]],
     jalan:[

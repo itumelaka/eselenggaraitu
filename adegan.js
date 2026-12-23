@@ -49,6 +49,12 @@ window.Adegan = (() => {
       for (const s of [-1, 1]) for (let f = 0; f < 4; f++) for (let x = -L / 2 + .55; x < L / 2 - .3; x += .72) papak(.36, .42, .05, kaca, x, .4 + f * .9, s * D / 2, m).castShadow = false; h = 5.6;
     } else if (p.rupa === 'dewan') { kotak(w, 1.9, d, din, 0, 0, 0, g); atap(1.85, Math.min(w, d) * .32); const n = new (T().Group)(); g.add(n); for (const s of [-1, 1]) for (let x = -w / 2 + .6; x < w / 2 - .3; x += .85) papak(.45, .6, .05, kaca, x, .7, s * d / 2, n).castShadow = false; h = 4; }
     else if (p.rupa === 'kompleks') { g.userData.bebas = true; bentuk(PELAN.kompleks.luar, 2.5, din, 0, g, PELAN.kompleks.lubang); const c = [675, 666], naik = (a, k) => a.map(q => [c[0] + (q[0] - c[0]) * k, c[1] + (q[1] - c[1]) * k]); bentuk(naik(PELAN.kompleks.luar, 1.05), .4, bmb, 2.45, g, PELAN.kompleks.lubang); bentuk(naik(PELAN.kompleks.luar, .9), .32, bmb, 2.8, g, naik(PELAN.kompleks.lubang, 1.1)); h = 4.4; }
+    else if (p.rupa === 'kolam') {
+      // Tebing, dasar kering, dan permukaan air yang naik turun ikut hujan (Adegan.cuaca).
+      g.userData.bebas = true; const K = PELAN.kolam, naik = k => K.map(q => [p.x + (q[0] - p.x) * k, p.y + (q[1] - p.y) * k]);
+      bentuk(naik(1.02), .42, status ? bmb : 0x86b86a, .03, g, naik(.9)); bentuk(naik(.93), .03, 0xb79f6f, .05, g).castShadow = false; bentuk(naik(.62), .03, 0xa38a5c, .06, g).castShadow = false;
+      mats.air = mats.air || new (T().MeshPhongMaterial)({color:0x3f9fd8, specular:0xffffff, shininess:90, transparent:true, opacity:.9}); const a = new (T().Mesh)(new (T().ShapeGeometry)(new (T().Shape)(K.map(q => new (T().Vector2)((q[0] - p.x) / PX, -(q[1] - p.y) / PX)))), mats.air); a.rotation.x = -Math.PI / 2; a.position.set(X(p.x), .1, Z(p.y)); a.receiveShadow = true; g.add(a); air = a; paras(); h = 1.6;
+    }
     else if (p.rupa === 'surau') { kotak(w, 1.5, d, din, 0, 0, 0, g); kotak(w + .3, .25, d + .3, bmb, 0, 1.45, 0, g); mesh(geos.kubah = geos.kubah || new (T().SphereGeometry)(.85, 22, 12, 0, 6.3, 0, 1.6), mat(status ? bmb : 0x2fb36a), 0, 1.65, 0, g); papak(.05, .5, .05, 0xf2c94c, 0, 2.45, 0, g); silinder(.16, .2, 3, 0xffffff, w / 2 - .1, 0, -d / 2 + .1, g); mesh(geos.pucuk = geos.pucuk || new (T().ConeGeometry)(.25, .6, 14), mat(bmb), w / 2 - .1, 3.3, -d / 2 + .1, g); h = 4; }
     else if (p.rupa === 'tangki') { for (const a of [0, 1, 2, 3]) silinder(.09, .09, 3, 0xaab8c8, Math.cos(a * 1.57 + .8) * .55, 0, Math.sin(a * 1.57 + .8) * .55, g); silinder(.95, .85, 1.3, status ? bmb : 0xf4f8ff, 0, 2.9, 0, g); mesh(geos.tutup = geos.tutup || new (T().ConeGeometry)(1.02, .35, 22), mat(status ? bmb : 0x3b82f0), 0, 4.35, 0, g); h = 5.2; }
     else if (p.rupa === 'futsal' || p.rupa === 'volley') { const c = status ? bmb : p.rupa === 'futsal' ? 0x2f9e5b : 0x58b7c9; papak(w + .5, .06, d + .5, 0xc9695a, 0, .02, 0, g); papak(w, .07, d, c, 0, .03, 0, g); const pj = w >= d, G = new (T().Group)(); if (!pj) G.rotation.y = Math.PI / 2; g.add(G); const L = pj ? w : d, D = pj ? d : w; papak(.07, .08, D, 0xffffff, 0, .04, 0, G); for (const s of [-1, 1]) { papak(L, .08, .07, 0xffffff, 0, .04, s * (D / 2 - .05), G); papak(.07, .08, D, 0xffffff, s * (L / 2 - .05), .04, 0, G); if (p.rupa === 'futsal') { papak(.07, .6, .07, 0xffffff, s * (L / 2 - .1), 0, -.4, G); papak(.07, .6, .07, 0xffffff, s * (L / 2 - .1), 0, .4, G); papak(.07, .07, .87, 0xffffff, s * (L / 2 - .1), .56, 0, G); } } if (p.rupa === 'volley') { papak(.05, .8, D, 0xe8eef5, 0, .5, 0, G); for (const s of [-1, 1]) silinder(.05, .05, 1.4, 0xffffff, 0, 0, s * D / 2, G); } g.traverse(o => { if (o.position.y < .2) o.castShadow = false; }); h = 1.8; }
@@ -138,8 +144,8 @@ window.Adegan = (() => {
   // Siang dan malam ikut jam Malaysia.
   function langit() {
     const j = jamPaksa ?? (Date.now() / 36e5 + 8) % 24, n = j < 6.5 || j > 19.6 ? 1 : j < 7.5 ? 7.5 - j : j > 18.6 ? j - 18.6 : 0; malam = Math.max(0, Math.min(1, n));
-    const C = (a, b) => new (T().Color)(a).lerp(new (T().Color)(b), malam); amb.color = C(0xf4f9ff, 0x7f9be6); amb.groundColor = C(0xb7d2a8, 0x24365e); amb.intensity = .78 + malam * .12; sun.color = C(j > 17 && !malam ? 0xffd9a0 : 0xfff4e0, 0x9db8ff); sun.intensity = .56 - malam * .28; kaca.color = C(0x4d74b0, 0xffd46b); kaca.emissive = C(0, 0x8a6416); awan.forEach(a => a.children.forEach(o => { o.material.opacity = .92 - malam * .6; }));
-    const p = box.closest('.peta'); if (p) p.classList.toggle('malam', malam > .5);
+    const C = (a, b) => new (T().Color)(a).lerp(new (T().Color)(b), malam); amb.color = C(0xf4f9ff, 0x7f9be6); amb.groundColor = C(0xb7d2a8, 0x24365e); amb.intensity = ambB = .78 + malam * .12 - cu.mendung * .1; sun.color = C(j > 17 && !malam ? 0xffd9a0 : 0xfff4e0, 0x9db8ff); sun.intensity = (.56 - malam * .28) * (1 - cu.mendung * .45); if (mats.awan) { mats.awan.color = C(0xffffff, 0xffffff).lerp(new (T().Color)(0x8b99ad), cu.mendung); mats.awan.emissive = new (T().Color)(0x54606e).multiplyScalar(1 - cu.mendung * .5); } kaca.color = C(0x4d74b0, 0xffd46b); kaca.emissive = C(0, 0x8a6416); awan.forEach(a => a.children.forEach(o => { o.material.opacity = .92 - malam * .6; }));
+    const p = box.closest('.peta'); if (p) { p.classList.toggle('malam', malam > .5); p.classList.toggle('mendung', cu.mendung > .6); }
   }
   function saiz() {
     if (!r) return; const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -152,6 +158,32 @@ window.Adegan = (() => {
       v.b.position.y = Math.abs(Math.sin(t / 70)) * .03; v.roda.forEach(o => { o.rotation.y += dt * 12; });
     } else if (!v.balik) { v.g.rotation.y += (0 - Math.atan2(Math.sin(v.g.rotation.y), Math.cos(v.g.rotation.y))) * Math.min(1, dt * 6); v.o.visible = true; { const ax = v.s.x - v.s.px, az = v.s.z - v.s.pz, al = Math.hypot(ax, az) || 1; v.o.position.set(v.s.px - az / al * 1.5, .1 + (tenang ? 0 : Math.abs(Math.sin(t / 260)) * .05), v.s.pz + ax / al * 1.5); v.o.rotation.y = Math.atan2(-az, ax); } v.tgn.rotation.z = tenang ? -.6 : -.5 - Math.abs(Math.sin(t / 150)) * 1.1; }
   }
+  /* ---------- Cuaca: c = {mm: mm sejam, mendung: 0-1, petir, air: paras kolam 0-1, angin: km/j} ---------- */
+  let cu = {mm:0, mendung:0, petir:false, air:0, angin:0}, air = null, hujan = null, riak = [], kilat = 0, kilatNanti = 0, panah = null, ambB = .78;
+  function paras() { if (!air) return; const l = cu.air; air.visible = l > .03; air.scale.setScalar(.42 + .49 * Math.sqrt(l)); air.position.y = .1 + l * .3; }
+  function cuaca(c) {
+    cu = {...cu, ...c}; if (!r) return; paras(); langit(); const n = cu.mm < .1 ? 0 : Math.round(Math.min(1700, 240 + cu.mm * 95));
+    if (hujan) { hujan.parent.remove(hujan); hujan.geometry.dispose(); hujan = null; }
+    if (n && !tenang) {
+      const v = new Float32Array(n * 6), d = new Float32Array(n * 4); for (let i = 0; i < n; i++) { d[i * 4] = (Math.random() - .5) * 92; d[i * 4 + 1] = Math.random() * 34; d[i * 4 + 2] = (Math.random() - .5) * 92; d[i * 4 + 3] = .8 + Math.random() * .5; }
+      const g = new (T().BufferGeometry)(); g.setAttribute('position', new (T().BufferAttribute)(v, 3)); mats.hujan = mats.hujan || new (T().LineBasicMaterial)({color:0xf2f8ff, transparent:true, depthWrite:false}); mats.hujan.opacity = Math.min(.85, .45 + cu.mm * .04);
+      hujan = new (T().LineSegments)(g, mats.hujan); hujan.frustumCulled = false; hujan.userData = {d, n}; sc.add(hujan);
+    }
+    jalan();
+  }
+  function lukisCuaca(t, dt, cx, cz) {
+    if (hujan) {
+      const {d, n} = hujan.userData, a = hujan.geometry.attributes.position, v = a.array, s = Math.max(.28, Math.min(1.15, skala / 62)), miring = Math.min(.35, cu.angin * .012), pj = .8 + Math.min(1, cu.mm * .06); hujan.position.set(cx, 0, cz); hujan.scale.setScalar(s);
+      for (let i = 0; i < n; i++) { const k = i * 4, q = i * 6; d[k + 1] -= 46 * d[k + 3] * dt; if (d[k + 1] < 0) d[k + 1] += 34; const x = d[k] + (34 - d[k + 1]) * miring, y = d[k + 1], z = d[k + 2]; v[q] = x; v[q + 1] = y; v[q + 2] = z; v[q + 3] = x - pj * miring; v[q + 4] = y + pj; v[q + 5] = z; } a.needsUpdate = true;
+      if (air && air.visible && riak.length < 9 && Math.random() < .3) { const K = PELAN.bangunan.find(p => p.rupa === 'kolam'), m = new (T().Mesh)(geos.riak = geos.riak || new (T().RingGeometry)(.8, 1, 20), new (T().MeshBasicMaterial)({color:0xffffff, transparent:true, side:2, depthWrite:false})); m.rotation.x = -Math.PI / 2; m.position.set(X(K.x + (Math.random() - .5) * 78 * air.scale.x), air.position.y + .02, Z(K.y + (Math.random() - .5) * 38 * air.scale.x)); sc.add(m); riak.push({m, t:0}); }
+    }
+    for (const q of [...riak]) { q.t += dt; q.m.scale.setScalar(.1 + q.t * .7); q.m.material.opacity = Math.max(0, .7 - q.t); if (q.t > .7) { sc.remove(q.m); q.m.material.dispose(); riak.splice(riak.indexOf(q), 1); } }
+    // Kilat: satu sinaran lembut setiap 7 hingga 18 saat, tidak berkelip-kelip.
+    if (cu.petir && !tenang) {
+      if (!kilatNanti) kilatNanti = t + 2500; if (t > kilatNanti) { kilatNanti = t + 7000 + Math.random() * 11000; kilat = 1; const v = []; let x = (Math.random() - .5) * 46, y = 25; for (let i = 0; i < 8; i++) { v.push(x, y, 0); x += (Math.random() - .5) * 3.4; y -= 3; } if (panah) langitG.remove(panah); panah = new (T().Line)(new (T().BufferGeometry)().setAttribute('position', new (T().Float32BufferAttribute)(v, 3)), new (T().LineBasicMaterial)({color:0xfff6c8, transparent:true})); panah.position.z = -36; langitG.add(panah); }
+    }
+    if (kilat > 0) { kilat = Math.max(0, kilat - dt * 1.9); amb.intensity = ambB + kilat * .45; if (panah) { panah.material.opacity = kilat; if (!kilat) { langitG.remove(panah); panah.geometry.dispose(); panah = null; } } }
+  }
   let skala = 60, langitG = null;
   function lukis(t) {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
@@ -160,7 +192,7 @@ window.Adegan = (() => {
     const p = new (T().Vector3)(), kecil = cam.aspect < 1.1, C0 = [X(447), Z(kecil ? 405 : 410)], e0 = kecil ? 1.155 : .881, had2 = e => Math.max(.38, Math.min(1.45, e)), letak = (cx, cz, q, e) => { cam.position.set(cx + Math.sin(yaw) * Math.cos(e) * q, Math.sin(e) * q, cz + Math.cos(yaw) * Math.cos(e) * q); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld(); }; let R = 42;
     for (let i = 0; i < 230; i++) { letak(C0[0], C0[1], R, had2(e0 + condong)); if (PELAN.sempadan.every(q => { p.set(X(q[0]), 0, Z(q[1])).project(cam); return Math.abs(p.x) < (kecil ? 1.01 : .97) && p.y > -.95 && p.y < .84; })) break; R *= 1.009; }
     const f = tenang ? 1 : Math.min(1, dt * 7); Rk = Rk && f < 1 ? Rk + (R - Rk) * f : R; R = Rk; zumK += (zum - zumK) * f; tujuK[0] += (tuju[0] - tujuK[0]) * f; tujuK[1] += (tuju[1] - tujuK[1]) * f;
-    { const w = Math.max(0, Math.min(1, (zumK - 1) / .6)); letak(C0[0] + (tujuK[0] - C0[0]) * w, C0[1] + (tujuK[1] - C0[1]) * w, R / zumK, had2(e0 + (.8 - e0) * w + condong)); } if (langitG) langitG.rotation.y = yaw; if (kompas) kompas.style.transform = `rotate(${(yaw * 180 / Math.PI).toFixed(1)}deg)`; skala = R / zumK; lab.classList.toggle('jauh', kecil && zumK < 1.5);
+    { const w = Math.max(0, Math.min(1, (zumK - 1) / .6)); letak(C0[0] + (tujuK[0] - C0[0]) * w, C0[1] + (tujuK[1] - C0[1]) * w, R / zumK, had2(e0 + (.8 - e0) * w + condong)); } if (langitG) langitG.rotation.y = yaw; if (kompas) kompas.style.transform = `rotate(${(yaw * 180 / Math.PI).toFixed(1)}deg)`; skala = R / zumK; lab.classList.toggle('jauh', kecil && zumK < 1.5); lukisCuaca(t, dt, zumK > 1.05 ? tujuK[0] : C0[0], zumK > 1.05 ? tujuK[1] : C0[1]);
     if (!tenang) {
       kipas.forEach(k => { k.k.rotation.z += dt * (k.rosak ? .35 : 8); }); cincin.forEach(c => { const k = (t / 1500 + c.k) % 1; c.m.scale.setScalar(c.q * (.85 + k * .55)); c.m.material.opacity = (1 - k) * .85; }); pokokA.forEach(o => { o.d.rotation.z = Math.sin(t / 1100 + o.p) * .035; });
       for (const m of ayam) { const a = t / 2600 + m.p, patuk = Math.sin(t / 900 + m.p * 3) > .55; m.g.position.set(m.x + Math.sin(a) * .55, patuk ? 0 : Math.abs(Math.sin(t / 130 + m.p)) * .07, m.z + Math.cos(a * .7) * .22); m.g.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI; m.g.rotation.z = patuk ? -.45 * Math.abs(Math.sin(t / 140)) : 0; }
@@ -201,5 +233,5 @@ window.Adegan = (() => {
     c.onpointerup = e => { jari.delete(e.pointerId); cubit = 0; seret = null; if (jauh < 6) { vy = 0; const s = kena(e); if (s) pilih(s.p); } }; c.onpointercancel = e => { jari.delete(e.pointerId); cubit = 0; seret = null; }; c.ondblclick = e => { const s = kena(e); if (s) fokus(s.p.no); }; c.oncontextmenu = e => e.preventDefault(); c.addEventListener('wheel', e => { if (!e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); had(zum * (e.deltaY < 0 ? 1.15 : .87)); }, {passive:false}); c.onpointerleave = () => { if (atas && !atas.t.n) atas.b.hidden = true; atas = null; };
     new ResizeObserver(saiz).observe(box); new IntersectionObserver(x => { nampak = x[0].isIntersecting; jalan(); }).observe(box); document.addEventListener('visibilitychange', jalan); setInterval(langit, 60000); return true;
   }
-  return {mula, isi, putar:d => { hentiAuto(); keUtara = false; dipusing = true; vy = d * .045; jalan(); }, auto:() => { auto = !auto; keUtara = false; dipusing = true; last = 0; tandaAuto(); jalan(); return auto; }, utara:() => { hentiAuto(); vy = 0; keUtara = true; dipusing = false; jalan(); }, zum:d => had(d > 0 ? zum * 1.6 : zum / 1.6), fokus, jam:x => { jamPaksa = x; langit(); jalan(); }};
+  return {mula, isi, cuaca, putar:d => { hentiAuto(); keUtara = false; dipusing = true; vy = d * .045; jalan(); }, auto:() => { auto = !auto; keUtara = false; dipusing = true; last = 0; tandaAuto(); jalan(); return auto; }, utara:() => { hentiAuto(); vy = 0; keUtara = true; dipusing = false; jalan(); }, zum:d => had(d > 0 ? zum * 1.6 : zum / 1.6), fokus, jam:x => { jamPaksa = x; langit(); jalan(); }};
 })();

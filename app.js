@@ -99,7 +99,7 @@ const pendek = s => { const x = String(s || '').split(/\s+(?:BINTI|BIN|BT|B\.|A\
 function peta(data, o) {
   const tiga = papar3d && !!window.Adegan; $('adegan').hidden = $('jalur').hidden = !tiga;
   const jadi = tiga && Adegan.mula($('adegan'), bangunan); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
-  $('pelan').hidden = jadi; $('penuh').hidden = !jadi || !document.fullscreenEnabled; segarT = Date.now();
+  if (jadi) cuaca(); $('pelan').hidden = jadi; $('penuh').hidden = !jadi || !document.fullscreenEnabled; segarT = Date.now();
   $('pkey').textContent = jadi ? 'Merah kecemasan, kuning tiket terbuka, van bermaksud kerja sedang dibuat. Tekan bangunan untuk lihat tiketnya.' : 'Merah ada kecemasan, kuning ada tiket terbuka. Tekan lokasi untuk lihat tiketnya.';
   document.querySelectorAll('[data-papar]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.papar === '3d') === jadi)));
   const tiada = !jadi ? [] : Adegan.isi(data.map(l => { const a = o.filter(t => t.lokasi === l.nama), k = a.filter(t => /Dalam tindakan|Kerja kontraktor/.test(t.status)), g = a.find(t => t.jenis === 'Kecemasan' && t.staf); return {...l, no:a.map(t => t.no), kerja:k.length > 0, luar:k.length > 0 && k.every(t => t.status === 'Kerja kontraktor'), siapa:pendek(k.length ? (k[0].status === 'Kerja kontraktor' ? k[0].kontraktor || 'Kontraktor' : k[0].namaStaf || 'Staf') : g ? g.namaStaf : ''), siap:D.tiket.filter(t => t.lokasi === l.nama && t.status === 'Selesai').length}; })); $('luarpeta').hidden = !tiada.some(l => l.n); $('luarpeta').innerHTML = '<b>Belum ada kedudukan dalam peta:</b>' + tiada.filter(l => l.n).map(l => `<button class="tanda ${l.cemas ? 'cemas' : 'buka'}" data-lok="${esc(l.nama)}">${esc(l.nama)} · ${l.n}</button>`).join('');
@@ -111,6 +111,24 @@ function bangunan(p) {
   tunjuk(`<h2 id="dh">${esc(p.nama)}</h2>` + (ada.length ? `<p class="m">${o.length} tiket terbuka dalam bangunan ini</p><div style="margin:14px 0">${senarai(o, 'Tiada kerja terbuka di sini.')}</div><h3 style="margin-bottom:10px">Lokasi dalam bangunan ini</h3><div class="cipl">${ada.map(l => { const n = o.filter(t => t.lokasi === l.nama).length; return `<button class="btn g" data-lok="${esc(l.nama)}">${esc(l.nama)}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>` : `<p class="m" style="margin:8px 0 16px">Tempat ini belum didaftarkan dalam senarai lokasi, jadi tiket belum boleh dibuka untuknya.</p>${P() === 'ADMIN' ? `<button class="btn" data-lokbaru="${esc(p.nama)}">Daftarkan sebagai lokasi</button>` : ''}`));
 }
 setInterval(() => { if ($('jalur').hidden || !segarT) return; const s = Math.round((Date.now() - segarT) / 1000), j = new Date(Date.now() + 8 * H).toISOString().slice(11, 19); $('jamkini').textContent = `${j} · data ${s < 5 ? 'baru dikemas kini' : s < 60 ? s + ' saat lalu' : Math.round(s / 60) + ' minit lalu'}`; }, 1000);
+/* Cuaca semasa dan ramalan di ITU daripada Open-Meteo (percuma, tanpa kunci). Hanya koordinat ITU dihantar. Gagal: peta kekal tanpa hujan. */
+const CUACA = 'https://api.open-meteo.com/v1/forecast?latitude=2.352&longitude=102.11&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation&past_hours=24&forecast_hours=8&timezone=Asia%2FKuala_Lumpur';
+let cuacaT = 0, cuacaOk = 0;
+function kiraCuaca(d, kini = Date.now()) {
+  const c = d.current, mm = c.precipitation * 3600 / (c.interval || 900), jam = d.hourly.time.map((t, i) => [Date.parse(t + ':00+08:00'), +d.hourly.precipitation[i] || 0]);
+  // Kolam: hujan 24 jam lepas, susut kira-kira 15% sejam. Ini anggaran, bukan bacaan sensor.
+  const lepas = jam.filter(x => x[0] <= kini), takung = lepas.reduce((n, [t, p]) => n + p * Math.pow(.85, (kini - t) / H), 0) + (lepas.length ? mm * Math.min(1, (kini - lepas[lepas.length - 1][0]) / H) : 0);
+  const nanti = jam.filter(x => x[0] > kini), h = nanti.find(x => mm >= .1 ? x[1] < .3 : x[1] >= .5), J = t => { const n = new Date(t + 8 * H).getUTCHours(); return (n % 12 || 12) + (n < 12 ? ' pagi' : n < 14 ? ' tengah hari' : n < 19 ? ' petang' : ' malam'); };
+  const petir = c.weather_code >= 95, nama = mm >= 10 ? 'Hujan lebat' : mm >= 2.5 ? 'Hujan' : mm >= .1 ? 'Hujan renyai' : c.cloud_cover > 75 ? 'Mendung' : c.cloud_cover > 35 ? 'Berawan' : 'Cerah';
+  const paras = Math.max(0, Math.min(1, (takung - 2) / 28));
+  return {mm, petir, mendung:mm >= .1 ? Math.min(1, .7 + mm * .03) : Math.max(0, (c.cloud_cover - 60) / 100), angin:c.wind_speed_10m || 0, air:paras, ikon:petir ? '⛈️' : mm >= .1 ? '🌧️' : c.cloud_cover > 75 ? '☁️' : c.cloud_cover > 35 ? '⛅' : '☀️', teks:nama + (petir ? ' dan ribut petir' : '') + ', ' + Math.round(c.temperature_2m) + '°C', ramal:h ? (mm >= .1 ? 'Dijangka reda ' : 'Hujan dijangka ') + (h[0] - H <= kini ? 'sebentar lagi' : 'sekitar ' + J(h[0] - H)) : '', kolam:paras < .04 ? 'Kolam tadahan kering' : 'Kolam tadahan ' + Math.max(5, Math.round(paras * 20) * 5) + '% (anggaran)'};
+}
+function paparCuaca(d) { const c = kiraCuaca(d); Adegan.cuaca(c); $('cuaca').innerHTML = `<b>${c.ikon} ${esc(c.teks)}</b><span>${esc([c.ramal, c.kolam].filter(Boolean).join(' · '))}</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Cuaca: Open-Meteo</a>`; $('cuaca').hidden = false; }
+async function cuaca() {
+  if (Date.now() - cuacaT < 6e5) return; cuacaT = Date.now();
+  try { if (DEMO) return DEMO.cuaca && paparCuaca(DEMO.cuaca()); const r = await fetch(CUACA, {credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(12000)}); if (!r.ok) throw 0; paparCuaca(await r.json()); cuacaOk = Date.now(); }
+  catch { cuacaT = Date.now() - 48e4; if (Date.now() - cuacaOk > 36e5) { $('cuaca').hidden = true; Adegan.cuaca({mm:0, mendung:0, petir:false, air:0}); } }
+}
 function papan() {
   const o = D.tiket.filter(buka), k = o.filter(t => t.jenis === 'Kecemasan'), u = o.filter(t => !t.staf), sah = o.filter(t => t.status === 'Menunggu pengesahan'), luar = o.filter(t => /ontraktor/.test(t.status)), mg = D.jadual.filter(j => lagi(j.tarikh) <= 7), kt = k.filter(t => !t.staf), saya = o.filter(t => t.staf === D.saya.id);
   $('ptajuk').textContent = kt.length ? kt.length + ' kecemasan belum diagih' : k.length ? k.length + ' kecemasan sedang diurus' : o.length ? 'Tiada kecemasan, ' + o.length + ' tiket terbuka' : 'Semua tiket selesai';
@@ -337,7 +355,7 @@ $('form').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => {
   const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, unit:unitDipilih('loc'), kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecil($('pic').files[0])});
   $('form').reset(); medanUnit('loc'); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
 }); };
-window.eSelenggara = {tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
+window.eSelenggara = {kiraCuaca, tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
 menunggu = !DEMO && window.top === window.self && (/[?&]code=/.test(location.search) || (() => { try { return !!sessionStorage.getItem(KS); } catch { return false; } })());
 lukis(); if (menunggu) { $('muatp').textContent = 'Membuka papan selenggara…'; papar('muat', true); }
 buat(null, mula).finally(() => { $('muatp').textContent = 'Sekejap, sedang diproses…'; if (menunggu) { menunggu = false; if (!D) lukis(); } });

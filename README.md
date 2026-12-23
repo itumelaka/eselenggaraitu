@@ -7,7 +7,7 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
 - **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `PELAPOR` (`NAMA`, `EMEL`, `AKTIF`). Akaun yang tiada dalam dua tab itu, atau `AKTIF` bukan TRUE, ditolak.
 
-Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.9.0, backend 1.7.0)
+Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.10.0, backend 1.7.0)
 
 Dokumen: [manual pengguna (PDF)](docs/Manual-eSelenggara-ITU.pdf) · [pemasangan](docs/PASANG.md) · [kerja tinggal](docs/BAKI.md)
 
@@ -46,6 +46,7 @@ Pentadbir ICT boleh tambah lokasi dari Papan (butang *Tambah lokasi*). Untuk sem
 | Fail | Kegunaan |
 | --- | --- |
 | `index.html`, `gaya.css`, `app.js` | Paparan |
+| Cuaca (`kiraCuaca` dalam `app.js`) | Hujan, petir dan paras kolam pada peta, daripada Open-Meteo (percuma untuk kegunaan bukan komersial, pautan sumber wajib kekal). Dibaca setiap 10 minit. Paras kolam ialah anggaran |
 | `pelan.js` | Pelan ITU untuk peta 3D: kedudukan bangunan, jalan, sempadan, dan nama `LOKASI` bagi setiap bangunan. Ubah di sini jika bangunan berubah |
 | `adegan.js`, `vendor/three.min.js` | Peta 3D langsung (three.js r149, lesen MIT) |
 | `config.js` | URL Apps Script dan Client ID (awam) |
