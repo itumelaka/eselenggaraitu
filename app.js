@@ -95,13 +95,14 @@ function lot(l, i) {
 }
 // Peta 3D ialah paparan utama; papan biasa kekal sebagai pilihan dan sandaran jika peranti tiada WebGL.
 let papar3d = true, segarT = 0; try { papar3d = localStorage.getItem('eselenggara.papar') !== 'papan'; } catch {}
+const pendek = s => { const x = String(s || '').split(/\s+(?:BINTI|BIN|BT|B\.|A\/L|A\/P)\s+/i)[0].trim(); return x.length > 24 ? x.slice(0, 23).trim() + '…' : x; };
 function peta(data, o) {
   const tiga = papar3d && !!window.Adegan; $('adegan').hidden = $('jalur').hidden = !tiga;
   const jadi = tiga && Adegan.mula($('adegan'), tempat); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
   $('pelan').hidden = jadi; $('penuh').hidden = !jadi || !document.fullscreenEnabled; segarT = Date.now();
   $('pkey').textContent = jadi ? 'Merah kecemasan, kuning tiket terbuka, van bermaksud kerja sedang dibuat. Tekan bangunan untuk lihat tiketnya.' : 'Merah ada kecemasan, kuning ada tiket terbuka. Tekan lokasi untuk lihat tiketnya.';
   document.querySelectorAll('[data-papar]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.papar === '3d') === jadi)));
-  if (jadi) Adegan.isi(data.map(l => { const a = o.filter(t => t.lokasi === l.nama), k = a.filter(t => /Dalam tindakan|Kerja kontraktor/.test(t.status)), g = a.find(t => t.jenis === 'Kecemasan' && t.staf); return {...l, no:a.map(t => t.no), kerja:k.length > 0, luar:k.length > 0 && k.every(t => t.status === 'Kerja kontraktor'), siapa:k.length ? (k[0].status === 'Kerja kontraktor' ? k[0].kontraktor || 'Kontraktor' : k[0].namaStaf || 'Staf') : g ? g.namaStaf : '', siap:D.tiket.filter(t => t.lokasi === l.nama && t.status === 'Selesai').length}; }));
+  if (jadi) Adegan.isi(data.map(l => { const a = o.filter(t => t.lokasi === l.nama), k = a.filter(t => /Dalam tindakan|Kerja kontraktor/.test(t.status)), g = a.find(t => t.jenis === 'Kecemasan' && t.staf); return {...l, no:a.map(t => t.no), kerja:k.length > 0, luar:k.length > 0 && k.every(t => t.status === 'Kerja kontraktor'), siapa:pendek(k.length ? (k[0].status === 'Kerja kontraktor' ? k[0].kontraktor || 'Kontraktor' : k[0].namaStaf || 'Staf') : g ? g.namaStaf : ''), siap:D.tiket.filter(t => t.lokasi === l.nama && t.status === 'Selesai').length}; }));
 }
 setInterval(() => { if ($('jalur').hidden || !segarT) return; const s = Math.round((Date.now() - segarT) / 1000), j = new Date(Date.now() + 8 * H).toISOString().slice(11, 19); $('jamkini').textContent = `${j} · data ${s < 5 ? 'baru dikemas kini' : s < 60 ? s + ' saat lalu' : Math.round(s / 60) + ' minit lalu'}`; }, 1000);
 function papan() {
