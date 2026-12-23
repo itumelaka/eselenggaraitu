@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.3, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.4, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 
@@ -30,7 +30,7 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 - [ ] Pembentangan 18 Januari 2027: sediakan 3 hingga 4 laporan contoh berbeza jenis beberapa hari sebelumnya. Maklumkan bos dan staf dahulu, kerana e-mel dan WhatsApp sebenar akan dihantar. Buang laporan contoh selepas pembentangan.
 - [ ] Edarkan [manual pengguna](Manual-eSelenggara-ITU.pdf).
 
-## 4. Peta 3D, cuaca dan unit (1.10.3)
+## 4. Peta 3D, cuaca dan unit (1.10.4)
 
 - [ ] Semak dengan data sebenar: tiket baharu, van semasa staf mula kerja, dan percikan bila bos sahkan.
 - [ ] Semak pada iPhone, Android dan TV (skrin penuh, seret 360 darjah, dua jari).

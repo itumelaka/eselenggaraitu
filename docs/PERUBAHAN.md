@@ -6,6 +6,7 @@ Terkini di atas. PWA ialah laman; backend ialah Apps Script.
 
 | Versi | Perubahan |
 | --- | --- |
+| PWA 1.10.4 | Tulisan paras kolam dibuang daripada baris cuaca. Paras air pada peta kekal. |
 | PWA 1.10.3 | Gambar radar diambil satu demi satu supaya pelayan percuma tidak tersekat. |
 | PWA 1.10.2 | Koordinat cuaca dibetulkan kepada tapak ITU; sebelum ini tersasar kira-kira 4.5 km. |
 | PWA 1.10.1 | Hujan pada peta ikut gabungan radar RainViewer dan model Open-Meteo, bukan ramalan semata-mata. Kolam tadahan lebih dalam dan jarang penuh. Dokumentasi dikemas kini. |
