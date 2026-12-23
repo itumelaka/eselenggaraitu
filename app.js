@@ -98,11 +98,17 @@ let papar3d = true, segarT = 0; try { papar3d = localStorage.getItem('eselenggar
 const pendek = s => { const x = String(s || '').split(/\s+(?:BINTI|BIN|BT|B\.|A\/L|A\/P)\s+/i)[0].trim(); return x.length > 24 ? x.slice(0, 23).trim() + '…' : x; };
 function peta(data, o) {
   const tiga = papar3d && !!window.Adegan; $('adegan').hidden = $('jalur').hidden = !tiga;
-  const jadi = tiga && Adegan.mula($('adegan'), tempat); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
+  const jadi = tiga && Adegan.mula($('adegan'), bangunan); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
   $('pelan').hidden = jadi; $('penuh').hidden = !jadi || !document.fullscreenEnabled; segarT = Date.now();
   $('pkey').textContent = jadi ? 'Merah kecemasan, kuning tiket terbuka, van bermaksud kerja sedang dibuat. Tekan bangunan untuk lihat tiketnya.' : 'Merah ada kecemasan, kuning ada tiket terbuka. Tekan lokasi untuk lihat tiketnya.';
   document.querySelectorAll('[data-papar]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.papar === '3d') === jadi)));
-  if (jadi) Adegan.isi(data.map(l => { const a = o.filter(t => t.lokasi === l.nama), k = a.filter(t => /Dalam tindakan|Kerja kontraktor/.test(t.status)), g = a.find(t => t.jenis === 'Kecemasan' && t.staf); return {...l, no:a.map(t => t.no), kerja:k.length > 0, luar:k.length > 0 && k.every(t => t.status === 'Kerja kontraktor'), siapa:pendek(k.length ? (k[0].status === 'Kerja kontraktor' ? k[0].kontraktor || 'Kontraktor' : k[0].namaStaf || 'Staf') : g ? g.namaStaf : ''), siap:D.tiket.filter(t => t.lokasi === l.nama && t.status === 'Selesai').length}; }));
+  const tiada = !jadi ? [] : Adegan.isi(data.map(l => { const a = o.filter(t => t.lokasi === l.nama), k = a.filter(t => /Dalam tindakan|Kerja kontraktor/.test(t.status)), g = a.find(t => t.jenis === 'Kecemasan' && t.staf); return {...l, no:a.map(t => t.no), kerja:k.length > 0, luar:k.length > 0 && k.every(t => t.status === 'Kerja kontraktor'), siapa:pendek(k.length ? (k[0].status === 'Kerja kontraktor' ? k[0].kontraktor || 'Kontraktor' : k[0].namaStaf || 'Staf') : g ? g.namaStaf : ''), siap:D.tiket.filter(t => t.lokasi === l.nama && t.status === 'Selesai').length}; })); $('luarpeta').hidden = !tiada.some(l => l.n); $('luarpeta').innerHTML = '<b>Belum ada kedudukan dalam peta:</b>' + tiada.filter(l => l.n).map(l => `<button class="tanda ${l.cemas ? 'cemas' : 'buka'}" data-lok="${esc(l.nama)}">${esc(l.nama)} · ${l.n}</button>`).join('');
+}
+// Satu bangunan boleh mengandungi beberapa lokasi.
+function bangunan(p) {
+  const k = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), ada = D.lokasi.filter(l => p.lokasi.some(x => k(x) === k(l.nama)) || k(l.nama).startsWith(k(p.nama))); if (ada.length === 1) return tempat(ada[0].nama);
+  dibuka = null; const o = D.tiket.filter(t => buka(t) && ada.some(l => l.nama === t.lokasi));
+  tunjuk(`<h2 id="dh">${esc(p.nama)}</h2>` + (ada.length ? `<p class="m">${o.length} tiket terbuka dalam bangunan ini</p><div style="margin:14px 0">${senarai(o, 'Tiada kerja terbuka di sini.')}</div><h3 style="margin-bottom:10px">Lokasi dalam bangunan ini</h3><div class="cipl">${ada.map(l => { const n = o.filter(t => t.lokasi === l.nama).length; return `<button class="btn g" data-lok="${esc(l.nama)}">${esc(l.nama)}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>` : `<p class="m" style="margin:8px 0 16px">Tempat ini belum didaftarkan dalam senarai lokasi, jadi tiket belum boleh dibuka untuknya.</p>${P() === 'ADMIN' ? `<button class="btn" data-lokbaru="${esc(p.nama)}">Daftarkan sebagai lokasi</button>` : ''}`));
 }
 setInterval(() => { if ($('jalur').hidden || !segarT) return; const s = Math.round((Date.now() - segarT) / 1000), j = new Date(Date.now() + 8 * H).toISOString().slice(11, 19); $('jamkini').textContent = `${j} · data ${s < 5 ? 'baru dikemas kini' : s < 60 ? s + ' saat lalu' : Math.round(s / 60) + ' minit lalu'}`; }, 1000);
 function papan() {
@@ -264,9 +270,10 @@ function borangJadual(id, pada) {
   if ($('jx')) $('jx').onclick = e => buat(e.target, async () => { await api('jadualPadam', {id:j.id}); await muat(); $('dlg').close(); toast('Jadual dipadam.', () => buat(null, async () => { await api('jadualPadam', {id:j.id, pulih:true}); await muat(); })); });
 }
 
-function borangLokasi() {
+function borangLokasi(nama) {
   dibuka = null;
   tunjuk(`<h2 id="dh">Tambah lokasi</h2><p class="m" style="margin-bottom:16px">Lokasi baharu terus muncul di papan, borang lapor dan jadual.</p><form id="lf"><label for="ln">Nama lokasi<input id="ln" required minlength="3" maxlength="60" autocomplete="off" placeholder="Contoh: Surau"></label><label for="lk">Kumpulan<select id="lk">${opts(KUMPULAN)}</select></label><button class="btn">Simpan lokasi</button><p class="err" id="err" role="alert" style="margin-top:10px"></p></form>`);
+  if (nama) $('ln').value = nama;
   $('lf').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => { const nama = await api('lokasi', {nama:v('ln'), kumpulan:$('lk').value}); await muat(); $('dlg').close(); toast(nama + ' ditambah.'); }); };
 }
 
@@ -302,8 +309,8 @@ $('penuh').onclick = () => { if (document.fullscreenElement) document.exitFullsc
 $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak').hidden = true; $('hok').onclick = () => $('hasil').close(); $('dlg').onclose = () => { dibuka = null; };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-t]'); if (!b) return; const d = b.dataset;
-  if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j, d.pada); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi(); else if ('hari' in d) hariKalendar(d.hari);
-  else if ('putar' in d) Adegan.putar(+d.putar); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} papan(); }
+  if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j, d.pada); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi(d.lokbaru); else if ('hari' in d) hariKalendar(d.hari);
+  else if ('putar' in d) Adegan.putar(+d.putar); else if ('zum' in d) Adegan.zum(+d.zum); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} papan(); }
   else if ('bln' in d) { bulan = +d.bln ? new Date(bulan.getFullYear(), bulan.getMonth() + +d.bln, 1) : null; if (bulan && (bulan.getFullYear() < 2020 || bulan.getFullYear() > 2099)) bulan = null; kalendar(); if (!TENANG.matches) $('kal').animate({opacity:[0, 1]}, {duration:420, easing:'ease'}); }
   else if ('lapor' in d) { $('dlg').close(); pergi('lapor'); $('loc').value = d.lapor; }
   else if ('f' in d) { if (d.f === 'J') return pergi('jadual'); const [s, j] = d.f.split('|'); tapis(s, j, ''); }
