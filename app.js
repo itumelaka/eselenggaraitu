@@ -132,10 +132,11 @@ function bacaRadar(px, n = 67) {
 const jubin = new Map(), ambil = u => fetch(u, {credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(12000)}).then(r => { if (!r.ok) throw Error('CUACA'); return r; });
 async function radar() {
   const j = await (await ambil(RADAR)).json(), f = j.radar.past.slice(-13); if (j.host !== JUBIN || !f.length) throw Error('RADAR');
-  await Promise.all(f.map(async x => {
-    if (jubin.has(x.time) || !/^\/v2\/radar\/[\w-]+$/.test(x.path)) return;
+  // Pelayan percuma: terbaru dahulu, satu demi satu, paling banyak 4 gambar baharu setiap kali. Berhenti jika satu gagal.
+  const perlu = f.filter(x => !jubin.has(x.time) && /^\/v2\/radar\/[\w-]+$/.test(x.path)).reverse().slice(0, 4);
+  for (const x of perlu) try {
     const i = await createImageBitmap(await (await ambil(`${JUBIN}${x.path}/512/7/${ITU[0]}/${ITU[1]}/2/0_0.png`)).blob()), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = k.height = 67; g.drawImage(i, i.width / 2 - 33, i.height / 2 - 33, 67, 67, 0, 0, 67, 67); jubin.set(x.time, bacaRadar(g.getImageData(0, 0, 67, 67).data));
-  }).map(p => p.catch(() => {})));
+  } catch { break; }
   for (const k of jubin.keys()) if (!f.some(x => x.time === k)) jubin.delete(k);
   const a = f.filter(x => jubin.has(x.time)).map(x => ({masa:x.time * 1000, ...jubin.get(x.time)})); if (!a.length || Date.now() - a[a.length - 1].masa > 27e5) throw Error('RADAR'); return a;
 }

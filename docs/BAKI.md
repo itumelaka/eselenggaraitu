@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.2, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.3, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 
@@ -30,7 +30,7 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 - [ ] Buang jadual ujian "[UJIAN] Uji genset" (31 Disember 2026, id `e7a80681fed9`) dalam `JADUAL` **sebelum 31 Disember 2026**. Jika tidak, trigger harian akan membuka tiket dan menghantar WhatsApp.
 - [ ] Edarkan [manual pengguna](Manual-eSelenggara-ITU.pdf).
 
-## 4. Peta 3D, cuaca dan unit (1.10.2)
+## 4. Peta 3D, cuaca dan unit (1.10.3)
 
 - [ ] Semak dengan data sebenar: tiket baharu, van semasa staf mula kerja, dan percikan bila bos sahkan.
 - [ ] Semak pada iPhone, Android dan TV (skrin penuh, seret 360 darjah, dua jari).
