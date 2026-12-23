@@ -186,3 +186,21 @@ test('kalendar: tambah jadual hanya bos dan pentadbir ICT', () => {
   for (const t of ['2026-02-30','31/12/2026','2026-12-31<b>','',null]) no('b', 'jadual', {...j, tarikh:t}, 'INPUT');
   no('b', 'jadual', {...j, kekerapan:'w0'}, 'INPUT');
 });
+test('unit kuarters dan bilik asrama: wajib, disahkan, tiket lama kekal', () => {
+  const s = c.TIRUAN.db.s; s.LOKASI.push(['Kuarters Blok A','Bangunan',true], ['Asrama Pelatih SKM Blok F','Bangunan',true], ['Asrama Pegawai','Bangunan',true]);
+  const L = ok('p', 'data').lokasi, u = n => L.find(l => l.nama === n).unit;
+  A.equal(u('Kuarters Blok A').join(), 'A-1-1,A-1-2,A-2-1,A-2-2,A-3-1,A-3-2,A-4-1,A-4-2,Kawasan umum'); A.equal(u('Asrama Pegawai'), 'bilik'); A.equal(u('Reban A'), null);
+  const n = baru({lokasi:'Kuarters Blok A', unit:'A-2-2'}), t = T(n);
+  A.deepEqual([t.lokasi, t.unit, t.tempat], ['Kuarters Blok A','A-2-2','Kuarters Blok A, unit A-2-2']); A.equal(s.TIKET[1][3].replace(/^'/, ''), 'Kuarters Blok A, unit A-2-2');
+  const b = T(baru({lokasi:'Asrama Pegawai', unit:' 12B '})); A.deepEqual([b.lokasi, b.unit, b.tempat], ['Asrama Pegawai','12B','Asrama Pegawai, bilik 12B']);
+  const k = T(baru({lokasi:'Asrama Pelatih SKM Blok F', unit:'Kawasan umum'})); A.deepEqual([k.unit, k.tempat], ['Kawasan umum','Asrama Pelatih SKM Blok F, Kawasan umum']);
+  const lama = T(baru()); A.deepEqual([lama.lokasi, lama.unit, lama.tempat], ['Reban A','','Reban A']);
+  const salah = x => { Object.keys(c.TIRUAN.cache || {}).filter(k => /^(had|kadar)/.test(k)).forEach(k => delete c.TIRUAN.cache[k]); no('p', 'cipta', {jenis:'Aduan biasa', kategori:'Elektrik', tajuk:'Kipas mati', keterangan:'', ...x}, 'INPUT'); };
+  salah({lokasi:'Kuarters Blok A'}); salah({lokasi:'Kuarters Blok A', unit:'B-2-2'}); salah({lokasi:'Kuarters Blok A', unit:'A-5-1'}); salah({lokasi:'Reban A', unit:'A-1-1'}); salah({lokasi:'Asrama Pegawai', unit:'=1+1'}); salah({lokasi:'Asrama Pegawai'});
+});
+test('jadual boleh ikut unit, dan tiket jadual membawa unit', () => {
+  c.TIRUAN.db.s.LOKASI.push(['Kuarters Blok A','Bangunan',true]);
+  const j = {kerja:'Servis aircond', lokasi:'Kuarters Blok A', kategori:'Elektrik', kekerapan:'m3', tarikh:'2026-01-01', staf:'S1'};
+  no('b', 'jadual', j, 'INPUT'); ok('b', 'jadual', {...j, unit:'A-1-1'}); const d = ok('b', 'data');
+  A.equal(d.jadual[0].unit, 'A-1-1'); A.equal(d.jadual[0].lokasi, 'Kuarters Blok A'); A.equal(d.tiket[0].tempat, 'Kuarters Blok A, unit A-1-1');
+});

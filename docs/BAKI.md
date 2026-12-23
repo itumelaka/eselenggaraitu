@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.8.4, backend 1.6.2. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.9.0, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 
@@ -35,7 +35,7 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 - [ ] Semak dengan data sebenar: tiket baharu, van semasa staf mula kerja, dan percikan bila bos sahkan.
 - [ ] Semak pada iPhone, Android dan TV (skrin penuh, seret 360 darjah, dua jari).
 - [ ] Sahkan Makmal Penyelidikan memang dalam Kompleks Makmal.
-- [ ] Pilih bangunan dahulu, kemudian unit atau bilik (borang, backend dan Sheet). Tiket lama mesti kekal.
+- [ ] Kemas kini manual PDF: pilih blok, kemudian unit (Kuarters Blok A hingga D, Asrama Pelatih SKM Blok E dan F) dan nombor bilik (Asrama Pegawai).
 - [ ] Kemas kini manual PDF: gambar Papan dan butang *Peta 3D / Papan*.
 
 ## 5. Semakan kalendar

@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.6.2';
+const VERSI_API = '1.7.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -166,16 +166,16 @@ function data_(u) {
   const semua = baca_('PASUKAN'), nama = {};
   semua.forEach(p => nama[p.ID] = p.NAMA);
   const tiket = baca_('TIKET').filter(t => ahli || emel_(t.PELAPOR_EMEL) === emel_(u.emel)).map(t => {
-    const o = {no:t.NO, dicipta:ms_(t.DICIPTA), jenis:t.JENIS, lokasi:t.LOKASI, kategori:t.KATEGORI, tajuk:t.TAJUK, keterangan:t.KETERANGAN, pelapor:t.PELAPOR, saya:Boolean(t.PELAPOR_EMEL) && emel_(t.PELAPOR_EMEL) === emel_(u.emel), staf:t.STAF, namaStaf:nama[t.STAF] || '', status:t.STATUS, mula:ms_(t.MULA), siap:ms_(t.SIAP), disahkan:ms_(t.DISAHKAN), sebelum:Boolean(t.GAMBAR_SEBELUM), selepas:Boolean(t.GAMBAR_SELEPAS), versi:t.VERSI, sejarah:hist[t.NO] || []};
+    const o = {no:t.NO, dicipta:ms_(t.DICIPTA), jenis:t.JENIS, ...pecahLokasi_(t.LOKASI), kategori:t.KATEGORI, tajuk:t.TAJUK, keterangan:t.KETERANGAN, pelapor:t.PELAPOR, saya:Boolean(t.PELAPOR_EMEL) && emel_(t.PELAPOR_EMEL) === emel_(u.emel), staf:t.STAF, namaStaf:nama[t.STAF] || '', status:t.STATUS, mula:ms_(t.MULA), siap:ms_(t.SIAP), disahkan:ms_(t.DISAHKAN), sebelum:Boolean(t.GAMBAR_SEBELUM), selepas:Boolean(t.GAMBAR_SELEPAS), versi:t.VERSI, sejarah:hist[t.NO] || []};
     // Pelapor nampak perkembangan, bukan kos atau harga kontraktor.
     if (!ahli) { o.sejarah = o.sejarah.map(h => ({masa:h.masa, oleh:h.oleh, apa:h.apa, nota:''})); return o; }
     return Object.assign(o, {jalan:t.JALAN, kontraktor:t.KONTRAKTOR, kosLulus:+t.KOS_LULUS || 0, kosKontraktor:+t.KOS_KONTRAKTOR || 0, invois:t.NO_INVOIS, kosAlat:+t.KOS_ALAT || 0, jadual:t.JADUAL_ID, alat:alat[t.NO] || [], harga:harga[t.NO] || []});
   });
   return {saya:{id:u.id, nama:u.nama, peranan:u.peranan}, tiket,
-    lokasi:baca_('LOKASI').filter(l => aktif_(l.AKTIF)).map(l => ({nama:l.NAMA, kumpulan:l.KUMPULAN})),
+    lokasi:baca_('LOKASI').filter(l => aktif_(l.AKTIF)).map(l => ({nama:l.NAMA, kumpulan:l.KUMPULAN, unit:unitLokasi_(l.NAMA)})),
     kategori:baca_('KATEGORI').filter(k => aktif_(k.AKTIF)).map(k => k.NAMA),
     pasukan:ahli ? semua.filter(p => aktif_(p.AKTIF) && ['STAF','GANTI'].includes(p.PERANAN)).map(p => ({id:p.ID, nama:p.NAMA, peranan:p.PERANAN, adaEmel:Boolean(p.EMEL)})) : [],
-    jadual:ahli ? baca_('JADUAL').filter(j => aktif_(j.AKTIF)).map(j => ({id:j.ID, kerja:j.KERJA, lokasi:j.LOKASI, kategori:j.KATEGORI, kekerapan:j.KEKERAPAN, tarikh:tarikh_(j.TARIKH_SETERUSNYA), staf:j.STAF, namaStaf:nama[j.STAF] || ''})) : [], cuti:ahli ? cuti_() : []};
+    jadual:ahli ? baca_('JADUAL').filter(j => aktif_(j.AKTIF)).map(j => ({id:j.ID, kerja:j.KERJA, ...pecahLokasi_(j.LOKASI), kategori:j.KATEGORI, kekerapan:j.KEKERAPAN, tarikh:tarikh_(j.TARIKH_SETERUSNYA), staf:j.STAF, namaStaf:nama[j.STAF] || ''})) : [], cuti:ahli ? cuti_() : []};
 }
 /* Kalendar: cuti umum, cuti sekolah dan awal bulan Hijrah dari tab CUTI. Baris yang tarikhnya salah diabaikan. */
 function cuti_() {
@@ -212,6 +212,26 @@ function noBaharu_() {
   return awal + String(max + 1).padStart(4, '0');
 }
 function pilihan_(tab, v) { if (!baca_(tab).some(x => x.NAMA === v && aktif_(x.AKTIF))) throw Error('INPUT'); return v; }
+/* Lokasi yang ada unit atau bilik. Unit disimpan sekali dalam LOKASI tiket ("Kuarters Blok A, unit A-2-2"), jadi Sheet, e-mel dan WhatsApp terus tunjuk unit dan tiket lama tidak berubah.
+ * Pulangkan senarai unit, 'bilik' (nombor bilik ditaip), atau null. */
+const UMUM = 'Kawasan umum';
+function unitLokasi_(nama) {
+  const m = /^(?:Kuarters|Asrama Pelatih SKM) Blok ([A-F])$/.exec(nama);
+  if (m) return [1, 2, 3, 4].reduce((a, t) => a.concat(m[1] + '-' + t + '-1', m[1] + '-' + t + '-2'), []).concat(UMUM);
+  return nama === 'Asrama Pegawai' ? 'bilik' : null;
+}
+function lokasiUnit_(d) {
+  const nama = pilihan_('LOKASI', d.lokasi), ada = unitLokasi_(nama);
+  let unit = teks_(d.unit, 0, 20).replace(/\s+/g, ' ');
+  if (!ada) { if (unit) throw Error('INPUT'); return nama; }
+  if (unit.toLowerCase() === UMUM.toLowerCase()) return nama + ', ' + UMUM;
+  if (Array.isArray(ada) ? !ada.includes(unit) : !/^[A-Za-z0-9][A-Za-z0-9 \/.-]*$/.test(unit)) throw Error('INPUT');
+  return nama + (Array.isArray(ada) ? ', unit ' : ', bilik ') + unit;
+}
+function pecahLokasi_(v) {
+  const s = String(v), i = s.indexOf(', ');
+  return i > 0 && unitLokasi_(s.slice(0, i)) ? {lokasi:s.slice(0, i), unit:s.slice(i + 2).replace(/^(unit|bilik) /, ''), tempat:s} : {lokasi:v, unit:'', tempat:v};
+}
 function stafSah_(id) {
   const p = pasukan_().find(x => x.ID === id && ['STAF','GANTI'].includes(x.PERANAN));
   if (!p) throw Error('INPUT');
@@ -222,7 +242,7 @@ function cipta_(u, d) {
   if (d.jenis !== 'Kecemasan' && d.jenis !== 'Aduan biasa') throw Error('INPUT');
   had_('cipta', u, ahli_(u) ? 40 : 8, 3600);
   const t = kunci_(() => {
-    o.LOKASI = pilihan_('LOKASI', d.lokasi); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
+    o.LOKASI = lokasiUnit_(d); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
     const cache = CacheService.getScriptCache(), had = 'had:' + hash_(emel_(u.emel));
     if (cache.get(had)) throw Error('RATE');
     const no = noBaharu_();
@@ -373,7 +393,7 @@ function simpanJadual_(u, d) {
   if (!KEKERAPAN.includes(d.kekerapan) || typeof d.tarikh !== 'string' || !hariSah_(d.tarikh)) throw Error('INPUT');
   o.STAF = stafSah_(d.staf).ID;
   kunci_(() => {
-    o.LOKASI = pilihan_('LOKASI', d.lokasi); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
+    o.LOKASI = lokasiUnit_(d); o.KATEGORI = pilihan_('KATEGORI', d.kategori);
     if (!d.id) return tambah_('JADUAL', Object.assign({ID:rawak_().slice(0, 12)}, o));
     const j = baca_('JADUAL').find(x => x.ID === d.id);
     if (!j) throw Error('INPUT');

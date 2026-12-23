@@ -19,7 +19,7 @@
 <section id="laporan" hidden><div class="head"><h2>Laporan kerja selenggara</h2><button class="btn g" id="cetak">Cetak / simpan PDF</button></div><div class="f nar"><label for="d1">Dari<input id="d1" type="date"></label><label for="d2">Hingga<input id="d2" type="date"></label></div><div id="rep"></div></section>
 <section id="lapor" hidden class="nar"><h2>Lapor kerosakan</h2><p class="m" style="margin:4px 0 18px">Tiket terus masuk ke senarai bos Unit Selenggara.</p>
 <form id="form"><fieldset><legend>Jenis aduan</legend><label class="opt" for="jb"><input type="radio" name="jenis" id="jb" checked>Biasa<small>Boleh tunggu giliran</small></label><label class="opt k" for="jk"><input type="radio" name="jenis" id="jk">Kecemasan<small>Bahaya, atau ayam dan operasi terjejas</small></label></fieldset>
-<div class="f"><label for="loc">Lokasi<select id="loc" required></select></label><label for="cat">Kategori<select id="cat" required></select></label></div>
+<div class="f"><label for="loc">Lokasi<select id="loc" required></select></label><div id="lock"></div><label for="cat">Kategori<select id="cat" required></select></label></div>
 <label for="ttl">Masalah<input id="ttl" required minlength="5" maxlength="90" placeholder="Contoh: kipas nombor 3 tidak berpusing"></label>
 <label for="det">Keterangan<textarea id="det" rows="4" maxlength="1500" placeholder="Bila bermula, dan di bahagian mana?"></textarea></label>
 <label for="pic">Gambar (pilihan)<input id="pic" type="file" accept="image/*"></label><button class="btn">Hantar tiket</button></form></section>

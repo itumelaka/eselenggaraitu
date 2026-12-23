@@ -91,6 +91,7 @@ dialog,dialog::backdrop,#toast,#muat{opacity:0;transition:opacity .32s ease,disp
 @media print{#adegan,.jalur,.alatpeta{display:none!important}}
 .jauh .tanda.buka{min-width:30px;padding-inline:9px}.jauh .tanda.buka span{display:none}.jauh .tanda.buka::before{content:attr(data-n)}
 .putar{flex-wrap:wrap}#kompas svg{display:block}[data-pusing][aria-pressed=true]{background:#1d5fd0;color:#fff}
+.unit{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px 10px}.unit .btn{padding:12px 6px}.unit .btn:last-child{grid-column:1/-1}.unit .btn.buka{background:#ffcb2e;color:#2b1d00}.unit .btn.cemas{background:#d42a24;color:#fff}
 .luarpeta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:6px 0 14px}.luarpeta .tanda{position:static;min-height:40px}.cipl{display:flex;flex-wrap:wrap;gap:12px 10px}.cipl .btn{font-size:14px;padding:9px 14px}
 /* Demo sahaja */
 .kata{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;background:var(--navy);color:#fff;font-weight:800;font-size:17px;padding:12px 20px;border-radius:18px;max-width:92%;text-align:center;box-shadow:var(--timbul),0 5px 0 #0d1f4a;pointer-events:none}#sim{margin:8px 0 18px}
