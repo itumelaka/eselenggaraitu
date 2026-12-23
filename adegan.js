@@ -215,23 +215,34 @@ window.Adegan = (() => {
   function alih(x, z) { tuju = [Math.max(X(0), Math.min(X(880), tuju[0] + x)), Math.max(Z(0), Math.min(Z(820), tuju[1] + z))]; jalan(); }
   function fokus(no) { const s = spots.find(s => s.p.no === no); if (s) { tuju = [s.x, s.z]; zum = Math.max(2.6, zum); had(zum); } }
   const tandaAuto = () => document.querySelectorAll('[data-pusing]').forEach(b => b.setAttribute('aria-pressed', String(auto))), hentiAuto = () => { if (auto) { auto = false; tandaAuto(); } };
-  function gelung(t) { raf = 0; if (!nampak || document.hidden || !box.isConnected || !box.clientWidth) return; lukis(t); if (!tenang || seret !== null || auto || keUtara || Math.abs(vy) > .0005) jalan(); }
+  function gelung(t) { raf = 0; if (!r || !nampak || document.hidden || !box.isConnected || !box.clientWidth) return; lukis(t); if (!tenang || seret !== null || auto || keUtara || Math.abs(vy) > .0005) jalan(); }
   function jalan() { if (!raf && r) raf = requestAnimationFrame(gelung); }
   function kena(e) { const b = r.domElement.getBoundingClientRect(), ray = new (T().Raycaster)(); ray.setFromCamera({x:(e.clientX - b.left) / b.width * 2 - 1, y:1 - (e.clientY - b.top) / b.height * 2}, cam); const h = ray.intersectObjects(spots.map(s => s.g), true)[0]; let o = h && h.object; while (o && !o.userData.no) o = o.parent; return o ? spots.find(s => s.g === o) : null; }
-  function mula(el, onPick) {
-    if (!T()) return false; pilih = onPick; kompas = document.querySelector('#kompas svg'); if (r) { jalan(); return true; } box = el; tenang = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    try { r = new (T().WebGLRenderer)({antialias:true, alpha:true, powerPreference:'high-performance'}); } catch { return false; }
-    r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T().PCFSoftShadowMap; r.shadowMap.autoUpdate = false; kaca = new (T().MeshPhongMaterial)({color:0x4d74b0, shininess:60});
+  /* Kad grafik boleh terputus (kawalan jarak jauh, pemacu dimulakan semula, komputer tidur). Bila berlaku, pemapar dibuang,
+     app.js memaparkan Papan biasa, dan mula() mencuba semula selepas tempoh rehat yang makin panjang. */
+  let tunggu = 0, kali = 0, lahir = 0;
+  function putus(lama, onPutus) {
+    if (r !== lama) return; r = null; cancelAnimationFrame(raf); raf = 0; seret = null; if (Date.now() - lahir > 3e5) kali = 0; tunggu = Date.now() + Math.min(3e5, 2e4 * 2 ** kali++);
+    lama.domElement.remove(); try { lama.dispose(); } catch {} if (onPutus) setTimeout(onPutus, 0);
+  }
+  function mula(el, onPick, onPutus) {
+    if (!T()) return false; pilih = onPick; kompas = document.querySelector('#kompas svg'); if (r) { jalan(); return true; } if (Date.now() < tunggu) return false; box = el; tenang = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    try { r = new (T().WebGLRenderer)({antialias:true, alpha:true, powerPreference:'high-performance'}); } catch { r = null; return false; }
+    lahir = Date.now(); { const ini = r; r.domElement.addEventListener('webglcontextlost', () => putus(ini, onPutus)); } const baharu = !sc;
+    r.setPixelRatio(Math.min(2, devicePixelRatio || 1)); r.shadowMap.enabled = true; r.shadowMap.type = T().PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true;
+    if (baharu) { kaca = new (T().MeshPhongMaterial)({color:0x4d74b0, shininess:60});
     sc = new (T().Scene)(); cam = new (T().PerspectiveCamera)(30, 1, 1, 600); amb = new (T().HemisphereLight)(); sun = new (T().DirectionalLight)(0xfff4e0, .56); sun.position.set(-34, 62, 34); sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); sun.shadow.camera.far = 170; sun.shadow.bias = -.0006; sun.shadow.normalBias = .05; hidup = new (T().Group)(); sc.add(amb, sun, hidup);
     for (let i = 0; i < 4; i++) { const g = new (T().Group)(); [[0, 0, 1], [.95, -.12, .75], [-.95, -.15, .7], [.35, .4, .7]].forEach(([x, y, s]) => { const o = new (T().Mesh)(geos.bola = geos.bola || new (T().SphereGeometry)(1, 18, 12), mats.awan = mats.awan || new (T().MeshPhongMaterial)({color:0xffffff, transparent:true, emissive:0x54606e, shininess:0})); o.position.set(x, y, 0); o.scale.set(s, s * .72, s * .8); g.add(o); }); g.position.set(-34 + i * 21, 9 + i % 2 * 2, -34 - i % 3 * 3); g.scale.setScalar(1.8 + i % 2 * .6); (langitG = langitG || sc.add(new (T().Group)()).children.at(-1)).add(g); awan.push(g); }
-    lab = document.createElement('div'); lab.className = 'tandaan'; const c = r.domElement; c.setAttribute('aria-hidden', 'true'); box.replaceChildren(c, lab); let jauh = 0;
+    lab = document.createElement('div'); lab.className = 'tandaan'; } else if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    const c = r.domElement; c.setAttribute('aria-hidden', 'true'); box.replaceChildren(c, lab); let jauh = 0;
     let sy = 0, tx = 0, ty = 0, alihkan = false; const geser = (dx, dy) => { const k = skala * .56 / box.clientHeight; alih(-(dx * Math.cos(yaw) + dy * Math.sin(yaw) * 1.25) * k, -(dy * Math.cos(yaw) * 1.25 - dx * Math.sin(yaw)) * k); tujuK = [...tuju]; }; const jari = new Map(); let cubit = 0; c.onpointerdown = e => { jari.set(e.pointerId, [e.clientX, e.clientY]); sy = e.clientY; alihkan = e.button === 2 || e.shiftKey; seret = e.clientX; jauh = 0; try { c.setPointerCapture(e.pointerId); } catch {} jalan(); };
     c.onpointermove = e => { if (jari.has(e.pointerId)) jari.set(e.pointerId, [e.clientX, e.clientY]);
       if (jari.size === 2) { const [a, b] = [...jari.values()], l = Math.hypot(a[0] - b[0], a[1] - b[1]); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; if (cubit) { had(zum * l / cubit); if (zum > 1.05) geser(mx - tx, my - ty); } cubit = l; tx = mx; ty = my; seret = e.clientX; sy = e.clientY; jauh += 9; return; }
       if (seret !== null && alihkan && zum > 1.05) { const dx = e.clientX - seret, dy = e.clientY - sy; seret = e.clientX; sy = e.clientY; jauh += Math.abs(dx) + Math.abs(dy); geser(dx, dy); return; }
       if (seret !== null) { const d = e.clientX - seret, y = e.clientY - sy; seret = e.clientX; sy = e.clientY; jauh += Math.abs(d) + Math.abs(y); if (jauh > 6) { hentiAuto(); keUtara = false; dipusing = true; vy = -d * .0055; yaw += vy; if (e.pointerType === 'mouse' || zum > 1.05) condong = Math.max(-.55, Math.min(.6, condong + y * .004)); jalan(); } return; } const s = kena(e); c.style.cursor = s ? 'pointer' : 'grab'; if (atas && atas !== s && !atas.t.n) atas.b.hidden = true; atas = s; if (s) s.b.hidden = false; };
     c.onpointerup = e => { jari.delete(e.pointerId); cubit = 0; seret = null; if (jauh < 6) { vy = 0; const s = kena(e); if (s) pilih(s.p); } }; c.onpointercancel = e => { jari.delete(e.pointerId); cubit = 0; seret = null; }; c.ondblclick = e => { const s = kena(e); if (s) fokus(s.p.no); }; c.oncontextmenu = e => e.preventDefault(); c.addEventListener('wheel', e => { if (!e.ctrlKey && !document.fullscreenElement) return; e.preventDefault(); had(zum * (e.deltaY < 0 ? 1.15 : .87)); }, {passive:false}); c.onpointerleave = () => { if (atas && !atas.t.n) atas.b.hidden = true; atas = null; };
+    if (!baharu) { saiz(); cuaca({}); jalan(); return true; }
     new ResizeObserver(saiz).observe(box); new IntersectionObserver(x => { nampak = x[0].isIntersecting; jalan(); }).observe(box); document.addEventListener('visibilitychange', jalan); setInterval(langit, 60000); return true;
   }
-  return {mula, isi, cuaca, putar:d => { hentiAuto(); keUtara = false; dipusing = true; vy = d * .045; jalan(); }, auto:() => { auto = !auto; keUtara = false; dipusing = true; last = 0; tandaAuto(); jalan(); return auto; }, utara:() => { hentiAuto(); vy = 0; keUtara = true; dipusing = false; jalan(); }, zum:d => had(d > 0 ? zum * 1.6 : zum / 1.6), fokus, jam:x => { jamPaksa = x; langit(); jalan(); }};
+  return {mula, isi, cuaca, cubaSemula:() => { tunggu = 0; }, putar:d => { hentiAuto(); keUtara = false; dipusing = true; vy = d * .045; jalan(); }, auto:() => { auto = !auto; keUtara = false; dipusing = true; last = 0; tandaAuto(); jalan(); return auto; }, utara:() => { hentiAuto(); vy = 0; keUtara = true; dipusing = false; jalan(); }, zum:d => had(d > 0 ? zum * 1.6 : zum / 1.6), fokus, jam:x => { jamPaksa = x; langit(); jalan(); }};
 })();

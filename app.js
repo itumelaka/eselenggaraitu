@@ -98,7 +98,7 @@ let papar3d = true, segarT = 0; try { papar3d = localStorage.getItem('eselenggar
 const pendek = s => { const x = String(s || '').split(/\s+(?:BINTI|BIN|BT|B\.|A\/L|A\/P)\s+/i)[0].trim(); return x.length > 24 ? x.slice(0, 23).trim() + '…' : x; };
 function peta(data, o) {
   const tiga = papar3d && !!window.Adegan; $('adegan').hidden = $('jalur').hidden = !tiga;
-  const jadi = tiga && Adegan.mula($('adegan'), bangunan); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
+  const jadi = tiga && Adegan.mula($('adegan'), bangunan, () => { if (D && pandangan() === 'papan') { papan(); toast('Peta 3D terputus seketika. Papan dipaparkan dahulu, dan peta akan cuba dibuka semula sendiri.'); } }); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
   if (jadi) cuaca(); $('pelan').hidden = jadi; $('penuh').hidden = !jadi || !document.fullscreenEnabled; segarT = Date.now();
   $('pkey').textContent = jadi ? 'Merah kecemasan, kuning tiket terbuka, van bermaksud kerja sedang dibuat. Tekan bangunan untuk lihat tiketnya.' : 'Merah ada kecemasan, kuning ada tiket terbuka. Tekan lokasi untuk lihat tiketnya.';
   document.querySelectorAll('[data-papar]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.papar === '3d') === jadi)));
@@ -367,7 +367,7 @@ $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-t]'); if (!b) return; const d = b.dataset;
   if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j, d.pada); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi(d.lokbaru); else if ('hari' in d) hariKalendar(d.hari);
-  else if ('putar' in d) Adegan.putar(+d.putar); else if ('zum' in d) Adegan.zum(+d.zum); else if ('pusing' in d) Adegan.auto(); else if ('utara' in d) Adegan.utara(); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} papan(); }
+  else if ('putar' in d) Adegan.putar(+d.putar); else if ('zum' in d) Adegan.zum(+d.zum); else if ('pusing' in d) Adegan.auto(); else if ('utara' in d) Adegan.utara(); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} if (papar3d && window.Adegan) Adegan.cubaSemula(); papan(); if (papar3d && $('adegan').hidden) toast('Peta 3D belum boleh dibuka pada peranti ini. Papan dipaparkan dahulu, dan peta akan cuba dibuka semula sendiri.'); }
   else if ('bln' in d) { bulan = +d.bln ? new Date(bulan.getFullYear(), bulan.getMonth() + +d.bln, 1) : null; if (bulan && (bulan.getFullYear() < 2020 || bulan.getFullYear() > 2099)) bulan = null; kalendar(); if (!TENANG.matches) $('kal').animate({opacity:[0, 1]}, {duration:420, easing:'ease'}); }
   else if ('lapor' in d) { $('dlg').close(); pergi('lapor'); $('loc').value = d.lapor; medanUnit('loc', d.unit); }
   else if ('f' in d) { if (d.f === 'J') return pergi('jadual'); const [s, j] = d.f.split('|'); tapis(s, j, ''); }

@@ -7,7 +7,7 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
 - **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `PELAPOR` (`NAMA`, `EMEL`, `AKTIF`). Akaun yang tiada dalam dua tab itu, atau `AKTIF` bukan TRUE, ditolak.
 
-Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.10.4, backend 1.7.0)
+Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.10.5, backend 1.7.0)
 
 Dokumen: [rekod perubahan](docs/PERUBAHAN.md) · [manual pengguna (PDF)](docs/Manual-eSelenggara-ITU.pdf) · [pemasangan](docs/PASANG.md) · [kerja tinggal](docs/BAKI.md)
 
@@ -59,5 +59,7 @@ Pentadbir ICT boleh tambah lokasi dari Papan (butang *Tambah lokasi*). Untuk sem
 | `demo/` | Demo dengan data rekaan, menjalankan `Kod.gs` sebenar |
 | `docs/` | Manual pengguna, pemasangan, rekod perubahan dan kerja tinggal |
 | `tests/` | `node --test tests/*.test.js` |
+
+Manual: teks dan gambar dalam `docs/manual/`; bina PDF dengan `python3 docs/manual/bina.py`. Guna tangkapan skrin demo sahaja.
 
 Setiap keluaran: naikkan versi dalam `config.js` dan `sw.js` bersama-sama. Tulis perubahan dalam `docs/PERUBAHAN.md`. Jika butang atau aliran berubah, kemas kini manual juga. Bila `Kod.gs` berubah, kemas kini deployment sedia ada supaya URL kekal (lihat [pemasangan](docs/PASANG.md)).

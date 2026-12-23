@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.4, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.5, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 
@@ -28,9 +28,10 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 
 - [x] Tiket, sejarah, jadual dan gambar ujian dibuang pada 23 Disember 2026. Tiket seterusnya bermula dengan `SEL-<tahun>-0001`.
 - [ ] Pembentangan 18 Januari 2027: sediakan 3 hingga 4 laporan contoh berbeza jenis beberapa hari sebelumnya. Maklumkan bos dan staf dahulu, kerana e-mel dan WhatsApp sebenar akan dihantar. Buang laporan contoh selepas pembentangan.
+- [x] Manual pengguna dikemas kini untuk versi 1.10.5 (peta 3D, unit dan bilik).
 - [ ] Edarkan [manual pengguna](Manual-eSelenggara-ITU.pdf).
 
-## 4. Peta 3D, cuaca dan unit (1.10.4)
+## 4. Peta 3D, cuaca dan unit (1.10.5)
 
 - [ ] Semak dengan data sebenar: tiket baharu, van semasa staf mula kerja, dan percikan bila bos sahkan.
 - [ ] Semak pada iPhone, Android dan TV (skrin penuh, seret 360 darjah, dua jari).
@@ -38,8 +39,6 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 - [ ] Banding paras kolam tadahan selepas hujan lebat. Dalam `kiraCuaca`: `/ 120` (mm untuk penuh) dan `.93` (baki selepas sejam).
 - [ ] Hantar satu tiket sebenar dengan unit, dan sahkan unit muncul dalam WhatsApp dan e-mel.
 - [ ] Sahkan Makmal Penyelidikan memang dalam Kompleks Makmal.
-- [ ] Kemas kini manual PDF: pilih blok, kemudian unit (Kuarters Blok A hingga D, Asrama Pelatih SKM Blok E dan F) dan nombor bilik (Asrama Pegawai).
-- [ ] Kemas kini manual PDF: gambar Papan dan butang *Peta 3D / Papan*.
 
 ## 5. Semakan kalendar
 

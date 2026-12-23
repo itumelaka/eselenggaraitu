@@ -6,6 +6,7 @@ Terkini di atas. PWA ialah laman; backend ialah Apps Script.
 
 | Versi | Perubahan |
 | --- | --- |
+| PWA 1.10.5 | Jika kad grafik terputus, Papan biasa dipaparkan sendiri dan peta 3D dicuba semula, bukan kotak kosong. Manual pengguna dikemas kini (20 muka). |
 | PWA 1.10.4 | Tulisan paras kolam dibuang daripada baris cuaca. Paras air pada peta kekal. |
 | PWA 1.10.3 | Gambar radar diambil satu demi satu supaya pelayan percuma tidak tersekat. |
 | PWA 1.10.2 | Koordinat cuaca dibetulkan kepada tapak ITU; sebelum ini tersasar kira-kira 4.5 km. |
