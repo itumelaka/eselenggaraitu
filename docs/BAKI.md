@@ -4,34 +4,33 @@ Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.7, backend 1.7.0. Tanda `[
 
 ## 1. WhatsApp (Fonnte)
 
-Aktif sejak 22 Disember 2026. Mesej ujian ke nombor pentadbir sudah sampai. Yang tinggal:
+Aktif sejak 22 Disember 2026. Makluman tiket baharu dan agihan sudah diuji, dan semua nombor pasukan ada WhatsApp. Yang tinggal:
 
-- [x] WhatsApp tiket baharu kepada bos: dihantar dan diterima.
-- [x] Selepas agihan, versi makluman dihantar kepada staf lain dan Pentadbir ICT.
-- [x] Nombor staf S1 dibetulkan. `semakWhatsApp` mengesahkan semua nombor pasukan ada WhatsApp.
 - [ ] Pastikan staf yang ditugaskan menerima "Tugasan baharu untuk anda" pada agihan seterusnya. Jika nombor bertukar, ubah `TELEFON` dalam `PASUKAN`, kemudian jalankan `semakWhatsApp` dari editor Apps Script (tiada mesej dihantar).
 - [ ] Semak pelan Free pada 22 Januari 2027 (tarikh yang tertera dalam Fonnte): adakah kuota 1,000 mesej diperbaharui sendiri?
 - Berterusan: telefon ITU perlu hidup dan ada internet. Jika status dalam Fonnte bukan `connect`, sambung semula dengan QR. E-mel kekal sebagai sandaran.
 
 ## 2. Ujian dengan pengguna sebenar
 
-Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah diuji. Yang belum:
+Aliran penuh, log masuk dan tiket pelapor sudah diuji oleh pentadbir. Bos sudah log masuk dan agih tiket ujian. Yang belum:
 
-- [x] Bos log masuk dan agih tiket ujian (22 Disember 2026).
 - [ ] Staf log masuk, mula kerja dan hantar bukti siap.
 - [ ] Bos sahkan selesai.
 - [ ] Pengarah log masuk dan lihat Ringkasan.
 - [ ] Bos tambah satu jadual berkala dari Kalendar.
 - [ ] Pasang di telefon Android dan iPhone.
 
-## 3. Sebelum pengumuman
+## 3. Pembentangan 18 Januari 2027 dan pengumuman
 
-- [x] Tiket, sejarah, jadual dan gambar ujian dibuang pada 23 Disember 2026. Tiket seterusnya bermula dengan `SEL-<tahun>-0001`.
-- [ ] Pembentangan 18 Januari 2027: sediakan 3 hingga 4 laporan contoh berbeza jenis beberapa hari sebelumnya. Maklumkan bos dan staf dahulu, kerana e-mel dan WhatsApp sebenar akan dihantar. Buang laporan contoh selepas pembentangan.
-- [x] Manual pengguna dikemas kini untuk versi 1.10.5 (peta 3D, unit dan bilik).
+Tiket, sejarah, jadual dan gambar ujian sudah dibuang pada 23 Disember 2026; tiket seterusnya bermula dengan `SEL-<tahun>-0001`. Manual pengguna (20 muka) dan slaid latihan Canva (37 slaid) sudah dikemas kini untuk peta 3D serta pilihan unit dan bilik. Kedua-duanya tertulis versi 1.10.5 dan masih sah; versi selepasnya hanya mengubah rupa dan label bangunan.
+
+- [ ] Sediakan 3 hingga 4 laporan contoh berbeza jenis beberapa hari sebelum pembentangan. Maklumkan bos dan staf dahulu, kerana e-mel dan WhatsApp sebenar akan dihantar. Buang laporan contoh selepas pembentangan.
+- [ ] Uji Peta 3D, *Skrin penuh* dan *Auto pusing* pada laptop dan projektor yang akan digunakan. Log masuk semula pada pagi itu (sesi tamat selepas 6 jam).
 - [ ] Edarkan [manual pengguna](Manual-eSelenggara-ITU.pdf).
 
-## 4. Peta 3D, cuaca dan unit (1.10.5)
+## 4. Peta 3D, cuaca dan unit
+
+Peta 3D sudah dibuka pada iPad dan Chrome Windows. Satu PC Windows hanya memaparkan Papan biasa kerana Chrome di situ mematikan WebGL; cara membaikinya ada dalam [pemasangan](PASANG.md).
 
 - [ ] Semak dengan data sebenar: tiket baharu, van semasa staf mula kerja, dan percikan bila bos sahkan.
 - [ ] Semak pada iPhone, Android dan TV (skrin penuh, seret 360 darjah, dua jari).
