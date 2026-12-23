@@ -111,23 +111,50 @@ function bangunan(p) {
   tunjuk(`<h2 id="dh">${esc(p.nama)}</h2>` + (ada.length ? `<p class="m">${o.length} tiket terbuka dalam bangunan ini</p><div style="margin:14px 0">${senarai(o, 'Tiada kerja terbuka di sini.')}</div><h3 style="margin-bottom:10px">Lokasi dalam bangunan ini</h3><div class="cipl">${ada.map(l => { const n = o.filter(t => t.lokasi === l.nama).length; return `<button class="btn g" data-lok="${esc(l.nama)}">${esc(l.nama)}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>` : `<p class="m" style="margin:8px 0 16px">Tempat ini belum didaftarkan dalam senarai lokasi, jadi tiket belum boleh dibuka untuknya.</p>${P() === 'ADMIN' ? `<button class="btn" data-lokbaru="${esc(p.nama)}">Daftarkan sebagai lokasi</button>` : ''}`));
 }
 setInterval(() => { if ($('jalur').hidden || !segarT) return; const s = Math.round((Date.now() - segarT) / 1000), j = new Date(Date.now() + 8 * H).toISOString().slice(11, 19); $('jamkini').textContent = `${j} · data ${s < 5 ? 'baru dikemas kini' : s < 60 ? s + ' saat lalu' : Math.round(s / 60) + ' minit lalu'}`; }, 1000);
-/* Cuaca semasa dan ramalan di ITU daripada Open-Meteo (percuma, tanpa kunci). Hanya koordinat ITU dihantar. Gagal: peta kekal tanpa hujan. */
+/* Cuaca di ITU. Radar RainViewer (gambar setiap 10 minit) dan model Open-Meteo digabungkan, kerana setiap satu pernah tersasar di ITU:
+   hujan dipapar jika radar nampak hujan di atas ITU, atau model kata hujan DAN radar nampak hujan dalam HAMPIR km.
+   Hanya koordinat ITU dihantar. Gagal: peta kekal tanpa hujan. */
+const HAMPIR = 10;
+const ITU = [2.352, 102.11], RADAR = 'https://api.rainviewer.com/public/weather-maps.json', JUBIN = 'https://tilecache.rainviewer.com';
 const CUACA = 'https://api.open-meteo.com/v1/forecast?latitude=2.352&longitude=102.11&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation&past_hours=24&forecast_hours=8&timezone=Asia%2FKuala_Lumpur';
-let cuacaT = 0, cuacaOk = 0;
-function kiraCuaca(d, kini = Date.now()) {
-  const c = d.current, mm = c.precipitation * 3600 / (c.interval || 900), jam = d.hourly.time.map((t, i) => [Date.parse(t + ':00+08:00'), +d.hourly.precipitation[i] || 0]);
-  // Kolam: hujan 24 jam lepas, susut kira-kira 15% sejam. Ini anggaran, bukan bacaan sensor.
-  const lepas = jam.filter(x => x[0] <= kini), takung = lepas.reduce((n, [t, p]) => n + p * Math.pow(.85, (kini - t) / H), 0) + (lepas.length ? mm * Math.min(1, (kini - lepas[lepas.length - 1][0]) / H) : 0);
-  const nanti = jam.filter(x => x[0] > kini), h = nanti.find(x => mm >= .1 ? x[1] < .3 : x[1] >= .5), J = t => { const n = new Date(t + 8 * H).getUTCHours(); return (n % 12 || 12) + (n < 12 ? ' pagi' : n < 14 ? ' tengah hari' : n < 19 ? ' petang' : ' malam'); };
-  const petir = c.weather_code >= 95, nama = mm >= 10 ? 'Hujan lebat' : mm >= 2.5 ? 'Hujan' : mm >= .1 ? 'Hujan renyai' : c.cloud_cover > 75 ? 'Mendung' : c.cloud_cover > 35 ? 'Berawan' : 'Cerah';
-  const paras = Math.max(0, Math.min(1, (takung - 2) / 28));
-  return {mm, petir, mendung:mm >= .1 ? Math.min(1, .7 + mm * .03) : Math.max(0, (c.cloud_cover - 60) / 100), angin:c.wind_speed_10m || 0, air:paras, ikon:petir ? '⛈️' : mm >= .1 ? '🌧️' : c.cloud_cover > 75 ? '☁️' : c.cloud_cover > 35 ? '⛅' : '☀️', teks:nama + (petir ? ' dan ribut petir' : '') + ', ' + Math.round(c.temperature_2m) + '°C', ramal:h ? (mm >= .1 ? 'Dijangka reda ' : 'Hujan dijangka ') + (h[0] - H <= kini ? 'sebentar lagi' : 'sekitar ' + J(h[0] - H)) : '', kolam:paras < .04 ? 'Kolam tadahan kering' : 'Kolam tadahan ' + Math.max(5, Math.round(paras * 20) * 5) + '% (anggaran)'};
+// Warna radar "Universal Blue" bagi 15 hingga 64 dBZ, kemudian mm sejam = (10^(dBZ/10) / 200)^(1/1.6).
+const WARNA = '88ddee6cd1eb51c5e836bae51baee200a3e0009ad50091ca0088bf007fb40077aa0070a300699c006295005b8e005588005180004e78004a70004768ffee00ffe000ffd200ffc500ffb700ffaa00ff9f00ff9500ff8b00ff8100ff4400f23600e62800d91b00cd0d00c10000a800008f00007600005d0000ffaaffff9fffff95ffff8bffff81ffff77ffff6cffff62ffff58ffff4eff'.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
+function hujanPiksel(r, g, b, a) {
+  if (a < 250) return 0; let m = 1e9, k = 0; WARNA.forEach((w, i) => { const d = (w[0] - r) ** 2 + (w[1] - g) ** 2 + (w[2] - b) ** 2; if (d < m) { m = d; k = i; } });
+  return Math.pow(Math.pow(10, (15 + k) / 10) / 200, 1 / 1.6);
 }
-function paparCuaca(d) { const c = kiraCuaca(d); Adegan.cuaca(c); $('cuaca').innerHTML = `<b>${c.ikon} ${esc(c.teks)}</b><span>${esc([c.ramal, c.kolam].filter(Boolean).join(' · '))}</span><a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Cuaca: Open-Meteo</a>`; $('cuaca').hidden = false; }
+// px: petak 67 x 67 piksel berpusat di ITU, kira-kira 0.6 km sepiksel. tepat = 3 km sekeliling ITU, dekat = 20 km.
+function bacaRadar(px, n = 67) {
+  const c = n >> 1; let j = 0, w = 0, d = 0, jarak = 99;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 4, mm = hujanPiksel(px[i], px[i + 1], px[i + 2], px[i + 3]); if (mm) { d++; jarak = Math.min(jarak, Math.hypot(x - c, y - c) * .61); } if (Math.abs(x - c) <= 2 && Math.abs(y - c) <= 2 && mm) { j += mm; w++; } }
+  return {mm:w >= 5 ? j / w : 0, dekat:d / (n * n), jarak};
+}
+const jubin = new Map(), ambil = u => fetch(u, {credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(12000)}).then(r => { if (!r.ok) throw Error('CUACA'); return r; });
+async function radar() {
+  const j = await (await ambil(RADAR)).json(), f = j.radar.past.slice(-13); if (j.host !== JUBIN || !f.length) throw Error('RADAR');
+  await Promise.all(f.map(async x => {
+    if (jubin.has(x.time) || !/^\/v2\/radar\/[\w-]+$/.test(x.path)) return;
+    const i = await createImageBitmap(await (await ambil(`${JUBIN}${x.path}/512/7/${ITU[0]}/${ITU[1]}/2/0_0.png`)).blob()), k = document.createElement('canvas'), g = k.getContext('2d'); k.width = k.height = 67; g.drawImage(i, i.width / 2 - 33, i.height / 2 - 33, 67, 67, 0, 0, 67, 67); jubin.set(x.time, bacaRadar(g.getImageData(0, 0, 67, 67).data));
+  }).map(p => p.catch(() => {})));
+  for (const k of jubin.keys()) if (!f.some(x => x.time === k)) jubin.delete(k);
+  const a = f.filter(x => jubin.has(x.time)).map(x => ({masa:x.time * 1000, ...jubin.get(x.time)})); if (!a.length || Date.now() - a[a.length - 1].masa > 27e5) throw Error('RADAR'); return a;
+}
+const jamKata = t => { const d = new Date(t + 8 * H), n = d.getUTCHours(), m = d.getUTCMinutes(); return (n % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (n < 12 ? ' pagi' : n < 14 ? ' tengah hari' : n < 19 ? ' petang' : ' malam'); };
+function kiraCuaca(d, rd, kini = Date.now()) {
+  const c = d.current, ini = rd && rd[rd.length - 1], jam = d.hourly.time.map((t, i) => [Date.parse(t + ':00+08:00'), +d.hourly.precipitation[i] || 0]), mula = rd ? rd[0].masa : kini;
+  const sah = (x, model) => x.mm || (x.jarak <= HAMPIR && model >= 2.5 ? model : 0), mm = ini ? sah(ini, c.precipitation * 3600 / (c.interval || 900)) : 0, modelPada = t => (jam.find(x => x[0] >= t) || [0, 0])[1];
+  // Kolam dalam dan jarang penuh: kira-kira 120 mm hujan terkumpul, susut 7% sejam. Dua jam terakhir ikut radar, sebelum itu ikut model. Anggaran sahaja.
+  const susut = t => Math.pow(.93, Math.max(0, kini - t) / H), takung = jam.filter(x => x[0] <= mula).reduce((n, [t, p]) => n + p * susut(t), 0) + (rd || []).reduce((n, x) => n + sah(x, modelPada(x.masa)) / 6 * susut(x.masa), 0), air = Math.max(0, Math.min(1, (takung - 8) / 120));
+  const nanti = jam.find(x => x[0] > kini && x[1] >= 1), petir = mm >= 7 && c.weather_code >= 95, nama = mm >= 10 ? 'Hujan lebat' : mm >= 2.5 ? 'Hujan' : mm >= .1 ? 'Hujan renyai' : c.cloud_cover > 85 ? 'Mendung' : c.cloud_cover > 35 ? 'Berawan' : 'Cerah';
+  return {mm, petir, air, angin:c.wind_speed_10m || 0, mendung:mm >= .1 ? Math.min(1, .7 + mm * .03) : Math.max(0, Math.min(1, (c.cloud_cover - 50) / 60)), ikon:petir ? '⛈️' : mm >= .1 ? '🌧️' : c.cloud_cover > 85 ? '☁️' : c.cloud_cover > 35 ? '⛅' : '☀️', teks:nama + (petir ? ' dan ribut petir' : '') + ', ' + Math.round(c.temperature_2m) + '°C',
+    nota:[ini ? (mm < .1 && ini.dekat > .01 ? 'Hujan berdekatan ITU' : '') : 'Radar tiada', mm < .1 && nanti ? 'Ramalan: hujan mungkin ' + (nanti[0] - H <= kini ? 'bila-bila masa' : 'sekitar ' + jamKata(nanti[0] - H)) : '', 'Kolam tadahan ' + (air < .04 ? 'kering' : air < .3 ? 'ada sedikit air' : air < .65 ? 'separuh' : air < .9 ? 'hampir penuh' : 'penuh') + ' (anggaran)', ini ? 'Radar ' + jamKata(ini.masa) : ''].filter(Boolean).join(' · ')};
+}
+function paparCuaca(d, rd) { const c = kiraCuaca(d, rd), p = (u, n) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a>`; Adegan.cuaca(c); $('cuaca').innerHTML = `<b>${c.ikon} ${esc(c.teks)}</b><span>${esc(c.nota)}</span><small>Data cuaca: ${p('https://www.rainviewer.com/', 'RainViewer')} dan ${p('https://open-meteo.com/', 'Open-Meteo')}</small>`; $('cuaca').hidden = false; }
+let cuacaT = 0, cuacaOk = 0;
 async function cuaca() {
-  if (Date.now() - cuacaT < 6e5) return; cuacaT = Date.now();
-  try { if (DEMO) return DEMO.cuaca && paparCuaca(DEMO.cuaca()); const r = await fetch(CUACA, {credentials:'omit', referrerPolicy:'no-referrer', signal:AbortSignal.timeout(12000)}); if (!r.ok) throw 0; paparCuaca(await r.json()); cuacaOk = Date.now(); }
-  catch { cuacaT = Date.now() - 48e4; if (Date.now() - cuacaOk > 36e5) { $('cuaca').hidden = true; Adegan.cuaca({mm:0, mendung:0, petir:false, air:0}); } }
+  if (Date.now() - cuacaT < 3e5) return; cuacaT = Date.now();
+  try { if (DEMO) return DEMO.cuaca && paparCuaca(...DEMO.cuaca()); const [d, rd] = await Promise.all([ambil(CUACA).then(r => r.json()), radar().catch(() => null)]); paparCuaca(d, rd); cuacaOk = Date.now(); }
+  catch { cuacaT = Date.now() - 24e4; if (Date.now() - cuacaOk > 36e5) { $('cuaca').hidden = true; Adegan.cuaca({mm:0, mendung:0, petir:false, air:0}); } }
 }
 function papan() {
   const o = D.tiket.filter(buka), k = o.filter(t => t.jenis === 'Kecemasan'), u = o.filter(t => !t.staf), sah = o.filter(t => t.status === 'Menunggu pengesahan'), luar = o.filter(t => /ontraktor/.test(t.status)), mg = D.jadual.filter(j => lagi(j.tarikh) <= 7), kt = k.filter(t => !t.staf), saya = o.filter(t => t.staf === D.saya.id);
@@ -355,7 +382,7 @@ $('form').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => {
   const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, unit:unitDipilih('loc'), kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecil($('pic').files[0])});
   $('form').reset(); medanUnit('loc'); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
 }); };
-window.eSelenggara = {kiraCuaca, tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
+window.eSelenggara = {kiraCuaca, bacaRadar, radar, tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
 menunggu = !DEMO && window.top === window.self && (/[?&]code=/.test(location.search) || (() => { try { return !!sessionStorage.getItem(KS); } catch { return false; } })());
 lukis(); if (menunggu) { $('muatp').textContent = 'Membuka papan selenggara…'; papar('muat', true); }
 buat(null, mula).finally(() => { $('muatp').textContent = 'Sekejap, sedang diproses…'; if (menunggu) { menunggu = false; if (!D) lukis(); } });

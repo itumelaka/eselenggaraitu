@@ -38,6 +38,6 @@
   isiCuti(); jadualHarian();
   const E = {bos:'bos@dvs.gov.my', admin:'ict@gmail.com', pantau:'pengarah@dvs.gov.my', s1:'s1@gmail.com', g1:'g1@gmail.com', lapor:'pelapor@gmail.com'};
   // Cuaca rekaan untuk demo: hujan lebat, kolam separuh penuh.
-  const cuaca = () => { const j = Math.floor(Date.now() / 36e5) * 36e5, T = t => new Date(t + 288e5).toISOString().slice(0, 16); return {current:{interval:900, temperature_2m:25.6, precipitation:2.6, weather_code:95, cloud_cover:100, wind_speed_10m:9}, hourly:{time:Array.from({length:30}, (_, i) => T(j - (23 - i) * 36e5)), precipitation:Array.from({length:30}, (_, i) => i > 19 && i < 27 ? 6 : .1)}}; };
+  const cuaca = () => { const j = Math.floor(Date.now() / 36e5) * 36e5, T = t => new Date(t + 288e5).toISOString().slice(0, 16); return [{current:{interval:900, temperature_2m:25.6, precipitation:2.6, weather_code:95, cloud_cover:100, wind_speed_10m:9}, hourly:{time:Array.from({length:30}, (_, i) => T(j - (23 - i) * 36e5)), precipitation:Array.from({length:30}, (_, i) => i > 13 && i < 27 ? 7 : .1)}}, Array.from({length:13}, (_, i) => ({masa:Date.now() - (12 - i) * 6e5 - 3e5, mm:i > 5 ? 14 : 0, dekat:.3, jarak:0}))]; };
   g.DEMO = {cuaca, tanpaCetak:true, siapa:'bos', token() { return sesiBaru_(E[this.siapa]); }, async panggil(r) { await new Promise(f => setTimeout(f, 450)); return JSON.parse(doPost({postData:{length:9, contents:JSON.stringify(r)}})); }};
 })(window);

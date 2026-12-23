@@ -119,8 +119,9 @@ test('data bukan objek dan aksara tersembunyi', () => {
   const n = baru({tajuk:'Kipas \u202emati\u0000 lagi', keterangan:'=HYPERLINK("x")\nbaris dua'}); A.equal(T(n).tajuk, 'Kipas mati lagi'); A.equal(T(n).keterangan, '=HYPERLINK("x")\nbaris dua');
 });
 test('CSP hanya benarkan URL backend sendiri dan pelayan cuaca, tanpa token kepada pelayan cuaca', () => {
-  const api = /API:'([^']+)'/.exec(src('config.js'))[1]; A.ok(src('index.html').includes(`connect-src 'self' ${api} https://script.googleusercontent.com https://api.open-meteo.com;`));
-  const app = src('app.js'); A.equal(app.split('fetch(CUACA').length, 2); A.match(app, /fetch\(CUACA, \{credentials:'omit', referrerPolicy:'no-referrer', signal/); A.doesNotMatch(/const CUACA = '([^']+)'/.exec(app)[1], /token|emel|email/i);
+  const api = /API:'([^']+)'/.exec(src('config.js'))[1]; A.ok(src('index.html').includes(`connect-src 'self' ${api} https://script.googleusercontent.com https://api.open-meteo.com https://api.rainviewer.com https://tilecache.rainviewer.com;`));
+  // Semua panggilan cuaca melalui ambil(), yang tidak membawa token, kuki atau alamat laman.
+  const app = src('app.js'); A.match(app, /ambil = u => fetch\(u, \{credentials:'omit', referrerPolicy:'no-referrer', signal/); A.equal(app.split('fetch(').length - 1, 2);
 });
 test('WhatsApp: hanya bos dan staf yang perlu bertindak, kegagalan tidak menghalang tiket', () => {
   const P = c.TIRUAN.db.s.PASUKAN, W = c.TIRUAN.wa, ke = () => kutip().map(w => [w.payload.target, w.payload.message.split('\n')[0]]);
