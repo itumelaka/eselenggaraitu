@@ -106,7 +106,7 @@ function peta(data, o) {
 }
 // Satu bangunan boleh mengandungi beberapa lokasi.
 function bangunan(p) {
-  const k = s => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(), ada = D.lokasi.filter(l => p.lokasi.some(x => k(x) === k(l.nama)) || k(l.nama).startsWith(k(p.nama))); if (ada.length === 1) return tempat(ada[0].nama);
+  const ada = D.lokasi.filter(l => PELAN.cari(l.nama) === p); if (ada.length === 1) return tempat(ada[0].nama);
   dibuka = null; const o = D.tiket.filter(t => buka(t) && ada.some(l => l.nama === t.lokasi));
   tunjuk(`<h2 id="dh">${esc(p.nama)}</h2>` + (ada.length ? `<p class="m">${o.length} tiket terbuka dalam bangunan ini</p><div style="margin:14px 0">${senarai(o, 'Tiada kerja terbuka di sini.')}</div><h3 style="margin-bottom:10px">Lokasi dalam bangunan ini</h3><div class="cipl">${ada.map(l => { const n = o.filter(t => t.lokasi === l.nama).length; return `<button class="btn g" data-lok="${esc(l.nama)}">${esc(l.nama)}${n ? ' · ' + n : ''}</button>`; }).join('')}</div>` : `<p class="m" style="margin:8px 0 16px">Tempat ini belum didaftarkan dalam senarai lokasi, jadi tiket belum boleh dibuka untuknya.</p>${P() === 'ADMIN' ? `<button class="btn" data-lokbaru="${esc(p.nama)}">Daftarkan sebagai lokasi</button>` : ''}`));
 }
@@ -116,7 +116,7 @@ function papan() {
   $('ptajuk').textContent = kt.length ? kt.length + ' kecemasan belum diagih' : k.length ? k.length + ' kecemasan sedang diurus' : o.length ? 'Tiada kecemasan, ' + o.length + ' tiket terbuka' : 'Semua tiket selesai';
   const data = D.lokasi.map(l => { const a = o.filter(t => t.lokasi === l.nama); return {...l, n:a.length, cemas:a.some(t => t.jenis === 'Kecemasan')}; });
   const ladang = l => l.kumpulan === 'Reban' || l.kumpulan === 'Unit ladang', lots = f => `<div class="lots">${data.filter(f).map(lot).join('')}</div>`, kilang = l => l.nama === 'Unit Pemprosesan';
-  $('pelan').innerHTML = `<div class="bgn"><h3>Bangunan ITU</h3>${lots(l => !ladang(l))}</div><div class="ldg"><h3>Ladang</h3>${lots(l => l.kumpulan === 'Reban')}${lots(l => l.kumpulan === 'Unit ladang' && !kilang(l))}${lots(kilang)}</div>`;
+  $('pelan').innerHTML = `<div class="bgn"><h3>Bangunan ITU</h3>${['Pentadbiran', 'Kompleks Latihan', 'Asrama dan kuarters', 'Makmal dan kemudahan'].map(b => { const f = l => !ladang(l) && PELAN.bahagian(l.nama) === b; return data.some(f) ? `<h4>${b}</h4>${lots(f)}` : ''; }).join('')}</div><div class="ldg"><h3>Ladang</h3>${lots(l => l.kumpulan === 'Reban')}${lots(l => l.kumpulan === 'Unit ladang' && !kilang(l))}${lots(kilang)}</div>`;
   $('tambahlok').hidden = P() !== 'ADMIN'; peta(data, o);
   const angka = [['Kecemasan terbuka', k.length, 'buka|Kecemasan'], ['Belum diagih', u.length, 'agih|'], ['Perlu disahkan', sah.length, 'Menunggu pengesahan|'], ['Kontraktor luar', luar.length, 'luar|'], ['Jadual dalam 7 hari', mg.length, 'J']];
   const lulus = luar.filter(t => t.status === 'Perlu kontraktor');

@@ -114,11 +114,10 @@ window.Adegan = (() => {
     });
     r.shadowMap.needsUpdate = true;
   }
-  const rapi = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   /* a: [{nama, kumpulan, n, cemas, no, kerja, luar, siapa, siap}]. Pulangkan lokasi yang belum ada kedudukan. */
   function isi(a) {
     if (!r) return []; const mulaKali = !dulu, lama = dulu || {}, m = new Map(), tiada = []; dulu = {}; PELAN.bangunan.forEach(p => m.set(p, {n:0, cemas:false, no:[], siap:0, kerja:false, luar:false, siapa:'', ada:[]}));
-    for (const l of a) { const k = rapi(l.nama), p = PELAN.bangunan.find(p => p.lokasi.some(x => rapi(x) === k)) || PELAN.bangunan.find(p => k.startsWith(rapi(p.nama))); if (!p) { tiada.push(l); continue; } const t = m.get(p); t.ada.push(l); t.n += l.n; t.no.push(...l.no); t.siap += l.siap; if (l.kerja && !t.kerja) { t.kerja = true; t.luar = l.luar; t.siapa = l.siapa; } if (l.cemas) { t.cemas = true; if (!t.siapa) t.siapa = l.siapa; } }
+    for (const l of a) { const p = PELAN.cari(l.nama); if (!p) { tiada.push(l); continue; } const t = m.get(p); t.ada.push(l); t.n += l.n; t.no.push(...l.no); t.siap += l.siap; if (l.kerja && !t.kerja) { t.kerja = true; t.luar = l.luar; t.siapa = l.siapa; } if (l.cemas) { t.cemas = true; if (!t.siapa) t.siapa = l.siapa; } }
     const k = kunciRupa(m); if (k !== rupa) { rupa = k; susun(m); } const cari = {};
     spots.forEach(s => { const t = s.t = m.get(s.p), ada = t.ada.filter(l => l.n); cari[s.p.no] = s; s.b.innerHTML = '<span></span><small></small>'; const nama = ada.length === 1 ? ada[0].nama : s.p.nama, kecil = t.kerja ? '🔧 ' + t.siapa : t.cemas ? (t.siapa ? 'Diagih: ' + t.siapa : 'Menunggu diagih') : ''; s.b.firstChild.textContent = nama + (t.n ? ' · ' + t.n : ''); s.b.lastChild.textContent = kecil; s.b.lastChild.hidden = !kecil; s.b.setAttribute('aria-label', `${nama}: ${t.n} tiket terbuka${t.cemas ? ', ada kecemasan' : ''}${t.kerja ? ', ' + t.siapa + ' sedang membaiki' : ''}`); s.b.dataset.n = t.n; s.b.hidden = !t.n; });
     for (const s of spots) {
