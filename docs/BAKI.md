@@ -17,7 +17,7 @@ Aktif sejak 22 Disember 2026. Mesej ujian ke nombor pentadbir sudah sampai. Yang
 
 Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah diuji. Yang belum:
 
-- [ ] Bos log masuk dan agih tiket ujian `SEL-2026-0002` ([UJIAN] Aircond tidak sejuk).
+- [x] Bos log masuk dan agih tiket ujian (22 Disember 2026).
 - [ ] Staf log masuk, mula kerja dan hantar bukti siap.
 - [ ] Bos sahkan selesai.
 - [ ] Pengarah log masuk dan lihat Ringkasan.
@@ -26,8 +26,8 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 
 ## 3. Sebelum pengumuman
 
-- [ ] Buang tiket ujian `SEL-2026-0001`, `SEL-2026-0002`, `SEL-2026-0003` dan `SEL-2026-0004`: barisnya dalam `TIKET`, `SEJARAH`, `ALAT_GANTI` dan `SEBUT_HARGA`, serta gambarnya dalam folder Drive. Tarikh 0003 dan 0004 diubah terus dalam Sheet untuk contoh warna, jadi tidak sama dengan `SEJARAH`.
-- [ ] Buang jadual ujian "[UJIAN] Uji genset" (31 Disember 2026, id `e7a80681fed9`) dalam `JADUAL` **sebelum 31 Disember 2026**. Jika tidak, trigger harian akan membuka tiket dan menghantar WhatsApp.
+- [x] Tiket, sejarah, jadual dan gambar ujian dibuang pada 23 Disember 2026. Tiket seterusnya bermula dengan `SEL-<tahun>-0001`.
+- [ ] Pembentangan 18 Januari 2027: sediakan 3 hingga 4 laporan contoh berbeza jenis beberapa hari sebelumnya. Maklumkan bos dan staf dahulu, kerana e-mel dan WhatsApp sebenar akan dihantar. Buang laporan contoh selepas pembentangan.
 - [ ] Edarkan [manual pengguna](Manual-eSelenggara-ITU.pdf).
 
 ## 4. Peta 3D, cuaca dan unit (1.10.3)
