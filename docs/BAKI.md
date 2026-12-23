@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.8.1, backend 1.6.2. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.8.2, backend 1.6.2. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 
@@ -33,9 +33,9 @@ Aliran penuh sudah diuji oleh pentadbir. Log masuk dan tiket pelapor juga sudah 
 ## 4. Peta 3D langsung (1.8.0)
 
 - [ ] Semak dengan data sebenar: tiket baharu, van semasa staf mula kerja, dan percikan bila bos sahkan.
-- [ ] Semak pada iPhone, Android dan TV (skrin penuh).
+- [ ] Semak pada iPhone, Android dan TV (skrin penuh, seret 360 darjah, dua jari).
 - [ ] Sahkan nombor 11 dan 14 pada pelan: 14 dianggap Reban Puyuh A, 11 Reban Puyuh C.
-- [ ] Beri kedudukan Unit Kuarantin. Sementara ini tiketnya keluar di bawah peta. Makmal Penyelidikan dianggap dalam Kompleks Makmal.
+- [ ] Sahkan Makmal Penyelidikan memang dalam Kompleks Makmal.
 - [ ] Pilih bangunan dahulu, kemudian unit atau bilik (borang, backend dan Sheet). Tiket lama mesti kekal.
 - [ ] Kemas kini manual PDF: gambar Papan dan butang *Peta 3D / Papan*.
 

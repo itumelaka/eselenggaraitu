@@ -310,7 +310,7 @@ $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-t]'); if (!b) return; const d = b.dataset;
   if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j, d.pada); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi(d.lokbaru); else if ('hari' in d) hariKalendar(d.hari);
-  else if ('putar' in d) Adegan.putar(+d.putar); else if ('zum' in d) Adegan.zum(+d.zum); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} papan(); }
+  else if ('putar' in d) Adegan.putar(+d.putar); else if ('zum' in d) Adegan.zum(+d.zum); else if ('pusing' in d) Adegan.auto(); else if ('utara' in d) Adegan.utara(); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} papan(); }
   else if ('bln' in d) { bulan = +d.bln ? new Date(bulan.getFullYear(), bulan.getMonth() + +d.bln, 1) : null; if (bulan && (bulan.getFullYear() < 2020 || bulan.getFullYear() > 2099)) bulan = null; kalendar(); if (!TENANG.matches) $('kal').animate({opacity:[0, 1]}, {duration:420, easing:'ease'}); }
   else if ('lapor' in d) { $('dlg').close(); pergi('lapor'); $('loc').value = d.lapor; }
   else if ('f' in d) { if (d.f === 'J') return pergi('jadual'); const [s, j] = d.f.split('|'); tapis(s, j, ''); }
