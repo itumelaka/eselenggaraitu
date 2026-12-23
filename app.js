@@ -115,8 +115,8 @@ setInterval(() => { if ($('jalur').hidden || !segarT) return; const s = Math.rou
    hujan dipapar jika radar nampak hujan di atas ITU, atau model kata hujan DAN radar nampak hujan dalam HAMPIR km.
    Hanya koordinat ITU dihantar. Gagal: peta kekal tanpa hujan. */
 const HAMPIR = 10;
-const ITU = [2.352, 102.11], RADAR = 'https://api.rainviewer.com/public/weather-maps.json', JUBIN = 'https://tilecache.rainviewer.com';
-const CUACA = 'https://api.open-meteo.com/v1/forecast?latitude=2.352&longitude=102.11&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation&past_hours=24&forecast_hours=8&timezone=Asia%2FKuala_Lumpur';
+const ITU = [2.386, 102.087], RADAR = 'https://api.rainviewer.com/public/weather-maps.json', JUBIN = 'https://tilecache.rainviewer.com';
+const CUACA = `https://api.open-meteo.com/v1/forecast?latitude=${ITU[0]}&longitude=${ITU[1]}&current=temperature_2m,precipitation,weather_code,cloud_cover,wind_speed_10m&hourly=precipitation&past_hours=24&forecast_hours=8&timezone=Asia%2FKuala_Lumpur`;
 // Warna radar "Universal Blue" bagi 15 hingga 64 dBZ, kemudian mm sejam = (10^(dBZ/10) / 200)^(1/1.6).
 const WARNA = '88ddee6cd1eb51c5e836bae51baee200a3e0009ad50091ca0088bf007fb40077aa0070a300699c006295005b8e005588005180004e78004a70004768ffee00ffe000ffd200ffc500ffb700ffaa00ff9f00ff9500ff8b00ff8100ff4400f23600e62800d91b00cd0d00c10000a800008f00007600005d0000ffaaffff9fffff95ffff8bffff81ffff77ffff6cffff62ffff58ffff4eff'.match(/.{6}/g).map(h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)));
 function hujanPiksel(r, g, b, a) {

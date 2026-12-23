@@ -6,6 +6,7 @@ Terkini di atas. PWA ialah laman; backend ialah Apps Script.
 
 | Versi | Perubahan |
 | --- | --- |
+| PWA 1.10.2 | Koordinat cuaca dibetulkan kepada tapak ITU; sebelum ini tersasar kira-kira 4.5 km. |
 | PWA 1.10.1 | Hujan pada peta ikut gabungan radar RainViewer dan model Open-Meteo, bukan ramalan semata-mata. Kolam tadahan lebih dalam dan jarang penuh. Dokumentasi dikemas kini. |
 | PWA 1.10.0 | Kolam Tadahan Hujan, animasi hujan, langit mendung dan kilat. Baris cuaca di atas peta. |
 | PWA 1.9.0, backend 1.7.0 | Pilih blok kemudian unit bila melapor atau membuat jadual. Nombor bilik untuk Asrama Pegawai. Petak unit dalam popup blok. |
