@@ -93,13 +93,24 @@ function lot(l, i) {
   const lebar = l.nama === 'Unit Pemprosesan', ikon = lebar ? IKON.kilang : l.kumpulan === 'Reban' ? IKON.reban : IKON.bangunan;
   return `<button class="lot ${lebar ? 'lebar' : ''} w${lebar ? 1 : i % 6} ${l.cemas ? 'cemas' : l.n ? 'buka' : ''}" data-lok="${esc(l.nama)}" aria-label="${esc(l.nama)}: ${l.n} tiket terbuka${l.cemas ? ', ada kecemasan' : ''}"><svg viewBox="0 0 ${lebar ? 200 : 100} 74" aria-hidden="true">${ikon}</svg><span>${esc(l.nama)}${lebar ? '<br>Sembelihan ayam' : ''}</span>${l.n ? `<i>${l.n}</i>` : ''}</button>`;
 }
+// Peta 3D ialah paparan utama; papan biasa kekal sebagai pilihan dan sandaran jika peranti tiada WebGL.
+let papar3d = true, segarT = 0; try { papar3d = localStorage.getItem('eselenggara.papar') !== 'papan'; } catch {}
+function peta(data, o) {
+  const tiga = papar3d && !!window.Adegan; $('adegan').hidden = $('jalur').hidden = !tiga;
+  const jadi = tiga && Adegan.mula($('adegan'), tempat); if (tiga && !jadi) $('adegan').hidden = $('jalur').hidden = true;
+  $('pelan').hidden = jadi; $('penuh').hidden = !jadi || !document.fullscreenEnabled; segarT = Date.now();
+  $('pkey').textContent = jadi ? 'Merah kecemasan, kuning tiket terbuka, van bermaksud kerja sedang dibuat. Tekan bangunan untuk lihat tiketnya.' : 'Merah ada kecemasan, kuning ada tiket terbuka. Tekan lokasi untuk lihat tiketnya.';
+  document.querySelectorAll('[data-papar]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.papar === '3d') === jadi)));
+  if (jadi) Adegan.isi(data.map(l => { const a = o.filter(t => t.lokasi === l.nama), k = a.filter(t => /Dalam tindakan|Kerja kontraktor/.test(t.status)), g = a.find(t => t.jenis === 'Kecemasan' && t.staf); return {...l, no:a.map(t => t.no), kerja:k.length > 0, luar:k.length > 0 && k.every(t => t.status === 'Kerja kontraktor'), siapa:k.length ? (k[0].status === 'Kerja kontraktor' ? k[0].kontraktor || 'Kontraktor' : k[0].namaStaf || 'Staf') : g ? g.namaStaf : '', siap:D.tiket.filter(t => t.lokasi === l.nama && t.status === 'Selesai').length}; }));
+}
+setInterval(() => { if ($('jalur').hidden || !segarT) return; const s = Math.round((Date.now() - segarT) / 1000), j = new Date(Date.now() + 8 * H).toISOString().slice(11, 19); $('jamkini').textContent = `${j} · data ${s < 5 ? 'baru dikemas kini' : s < 60 ? s + ' saat lalu' : Math.round(s / 60) + ' minit lalu'}`; }, 1000);
 function papan() {
   const o = D.tiket.filter(buka), k = o.filter(t => t.jenis === 'Kecemasan'), u = o.filter(t => !t.staf), sah = o.filter(t => t.status === 'Menunggu pengesahan'), luar = o.filter(t => /ontraktor/.test(t.status)), mg = D.jadual.filter(j => lagi(j.tarikh) <= 7), kt = k.filter(t => !t.staf), saya = o.filter(t => t.staf === D.saya.id);
   $('ptajuk').textContent = kt.length ? kt.length + ' kecemasan belum diagih' : k.length ? k.length + ' kecemasan sedang diurus' : o.length ? 'Tiada kecemasan, ' + o.length + ' tiket terbuka' : 'Semua tiket selesai';
   const data = D.lokasi.map(l => { const a = o.filter(t => t.lokasi === l.nama); return {...l, n:a.length, cemas:a.some(t => t.jenis === 'Kecemasan')}; });
   const ladang = l => l.kumpulan === 'Reban' || l.kumpulan === 'Unit ladang', lots = f => `<div class="lots">${data.filter(f).map(lot).join('')}</div>`, kilang = l => l.nama === 'Unit Pemprosesan';
   $('pelan').innerHTML = `<div class="bgn"><h3>Bangunan ITU</h3>${lots(l => !ladang(l))}</div><div class="ldg"><h3>Ladang</h3>${lots(l => l.kumpulan === 'Reban')}${lots(l => l.kumpulan === 'Unit ladang' && !kilang(l))}${lots(kilang)}</div>`;
-  $('tambahlok').hidden = P() !== 'ADMIN';
+  $('tambahlok').hidden = P() !== 'ADMIN'; peta(data, o);
   const angka = [['Kecemasan terbuka', k.length, 'buka|Kecemasan'], ['Belum diagih', u.length, 'agih|'], ['Perlu disahkan', sah.length, 'Menunggu pengesahan|'], ['Kontraktor luar', luar.length, 'luar|'], ['Jadual dalam 7 hari', mg.length, 'J']];
   const lulus = luar.filter(t => t.status === 'Perlu kontraktor');
   $('papanisi').innerHTML = `<div class="figs">${angka.map((f, i) => `<button data-f="${f[2]}" class="${!i && f[1] ? 'hot' : ''}"><b>${f[1]}</b><span>${f[0]}</span></button>`).join('')}</div><div class="two"><div>${bos() ?
@@ -286,10 +297,12 @@ $('fs').innerHTML = opts([['buka','Belum selesai'],['','Semua'],['agih','Belum d
 addEventListener('hashchange', () => { if ($('dlg').open) $('dlg').close(); if (D) lukis(); });
 for (const i of ['q','fs','fj','fl']) $(i).oninput = () => D && tiket(); $('d1').onchange = $('d2').onchange = () => D && laporan();
 $('google').onclick = e => buat(e.target, masuk); $('keluar').onclick = () => { api('logout').catch(() => {}); tamat(); }; $('segar').onclick = e => buat(e.target, async () => { await muat(); toast('Data dikemas kini.'); });
+$('penuh').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.querySelector('.peta').requestFullscreen().catch(() => {}); };
 $('cetak').onclick = () => window.print(); if (DEMO && DEMO.tanpaCetak) $('cetak').hidden = true; $('hok').onclick = () => $('hasil').close(); $('dlg').onclose = () => { dibuka = null; };
 document.addEventListener('click', e => {
   const b = e.target.closest('button,[data-t]'); if (!b) return; const d = b.dataset;
   if ('x' in d) $('dlg').close(); else if ('t' in d) butiran(d.t); else if ('j' in d) borangJadual(d.j, d.pada); else if ('lok' in d) tempat(d.lok); else if ('lokbaru' in d) borangLokasi(); else if ('hari' in d) hariKalendar(d.hari);
+  else if ('putar' in d) Adegan.putar(+d.putar); else if ('papar' in d) { papar3d = d.papar === '3d'; try { localStorage.setItem('eselenggara.papar', d.papar); } catch {} papan(); }
   else if ('bln' in d) { bulan = +d.bln ? new Date(bulan.getFullYear(), bulan.getMonth() + +d.bln, 1) : null; if (bulan && (bulan.getFullYear() < 2020 || bulan.getFullYear() > 2099)) bulan = null; kalendar(); if (!TENANG.matches) $('kal').animate({opacity:[0, 1]}, {duration:420, easing:'ease'}); }
   else if ('lapor' in d) { $('dlg').close(); pergi('lapor'); $('loc').value = d.lapor; }
   else if ('f' in d) { if (d.f === 'J') return pergi('jadual'); const [s, j] = d.f.split('|'); tapis(s, j, ''); }
@@ -309,5 +322,5 @@ menunggu = !DEMO && window.top === window.self && (/[?&]code=/.test(location.sea
 lukis(); if (menunggu) { $('muatp').textContent = 'Membuka papan selenggara…'; papar('muat', true); }
 buat(null, mula).finally(() => { $('muatp').textContent = 'Sekejap, sedang diproses…'; if (menunggu) { menunggu = false; if (!D) lukis(); } });
 if (!DEMO && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (!DEMO) setInterval(() => { if (D && !document.hidden && !sibuk && !$('dlg').open && !$('hasil').open && !['lapor','laporan'].includes(location.hash.slice(1))) muat().catch(() => {}); }, 120000);
+let denyut = 0; if (!DEMO) setInterval(() => { if (++denyut % 2 && pandangan() !== 'papan') return; if (D && !document.hidden && !sibuk && !$('dlg').open && !$('hasil').open && !['lapor','laporan'].includes(location.hash.slice(1))) muat().catch(() => {}); }, 60000);
 })();

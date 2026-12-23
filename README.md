@@ -7,7 +7,7 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
 - **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `PELAPOR` (`NAMA`, `EMEL`, `AKTIF`). Akaun yang tiada dalam dua tab itu, atau `AKTIF` bukan TRUE, ditolak.
 
-Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.6.0, backend 1.6.2)
+Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.7.0, backend 1.6.2)
 
 Dokumen: [manual pengguna (PDF)](docs/Manual-eSelenggara-ITU.pdf) · [pemasangan](docs/PASANG.md) · [kerja tinggal](docs/BAKI.md)
 
@@ -35,6 +35,8 @@ Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos
 
 **Makluman:** e-mel kepada bos, staf dan pelapor. WhatsApp melalui Fonnte (aktif sejak 22 Disember 2026) untuk perkara yang perlukan tindakan bos atau staf. Tugasan baharu juga dimaklumkan kepada semua staf, staf ganti dan pentadbir ICT, dengan nama staf yang ditugaskan. Mesej dibariskan dan dihantar oleh trigger setiap minit, jadi gangguan Fonnte tidak melambatkan tiket; mesej gagal dicuba 3 kali, kemudian e-mel menjadi sandaran. Telefon ITU perlu kekal hidup dan bersambung; jika terputus, buka Fonnte dan sambung semula dengan QR. E-mel tetap dihantar sebagai sandaran.
 
+**Papan:** peta 3D langsung ialah paparan utama; butang *Papan* menukar kepada papan biasa, dan pilihan diingati pada peranti. Papan biasa juga digunakan jika peranti tiada WebGL. Pergerakan ikut data: bangunan merah ada kecemasan, kuning ada tiket terbuka, pin jatuh bila tiket baharu masuk, van dan pekerja bila status `Dalam tindakan` (biru) atau `Kerja kontraktor` (merah jambu), percikan hijau bila disahkan selesai. Data dimuat semula setiap minit pada halaman Papan dan setiap dua minit pada halaman lain. Siang dan malam ikut jam Malaysia. *Skrin penuh* sesuai untuk TV; guna akaun `PANTAU`. Kedudukan bangunan ialah lakaran, bukan pelan sebenar.
+
 **Kalendar:** satu paparan bulanan untuk pasukan dan pengarah (bukan pelapor). Kerja siap ikut tarikh siap, tiket terbuka ikut tarikh dibuka, jadual ikut giliran. Cuti umum, cuti sekolah dan awal bulan Hijrah dibaca dari tab `CUTI` (`TARIKH`, `HINGGA`, `NAMA`, `JENIS`, `NOTA`, `AKTIF`); `JENIS` ialah `Cuti umum`, `Cuti sekolah` atau `Bulan Hijrah`. Senarai awal meliputi 2026 dan 2027 untuk Melaka; tambah tahun baharu terus dalam Sheet. Bos dan Pentadbir ICT boleh tekan satu hari untuk menambah selenggara berkala.
 
 Pentadbir ICT boleh tambah lokasi dari Papan (butang *Tambah lokasi*). Untuk sembunyikan lokasi, tukar `AKTIF` kepada FALSE dalam tab `LOKASI`.
@@ -44,6 +46,7 @@ Pentadbir ICT boleh tambah lokasi dari Papan (butang *Tambah lokasi*). Untuk sem
 | Fail | Kegunaan |
 | --- | --- |
 | `index.html`, `gaya.css`, `app.js` | Paparan |
+| `adegan.js`, `vendor/three.min.js` | Peta 3D langsung (three.js r149, lesen MIT) |
 | `config.js` | URL Apps Script dan Client ID (awam) |
 | `sw.js` | Cache rangka paparan; data tiket tidak disimpan |
 | `backend/` | Kod Apps Script dan contoh tetapan |
