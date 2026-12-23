@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.6, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 23 Disember 2026. Versi semasa: PWA 1.10.7, backend 1.7.0. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 

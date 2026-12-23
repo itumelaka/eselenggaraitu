@@ -6,6 +6,7 @@ Terkini di atas. PWA ialah laman; backend ialah Apps Script.
 
 | Versi | Perubahan |
 | --- | --- |
+| PWA 1.10.7 | Rupa bangunan pada peta 3D diseragamkan. |
 | PWA 1.10.6 | Label bangunan pada peta 3D dikemas. |
 | PWA 1.10.5 | Jika kad grafik terputus, Papan biasa dipaparkan sendiri dan peta 3D dicuba semula, bukan kotak kosong. Manual pengguna dikemas kini (20 muka). |
 | PWA 1.10.4 | Tulisan paras kolam dibuang daripada baris cuaca. Paras air pada peta kekal. |

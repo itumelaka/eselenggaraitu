@@ -62,7 +62,7 @@ window.Adegan = (() => {
     else if (p.rupa === 'garaj') { kotak(w, .28, d, status ? bmb : 0xdfe7f0, 0, 1.25, 0, g); for (const a of [-1, 1]) for (const b of [-1, 1]) silinder(.08, .08, 1.3, 0x8fa0b5, a * (w / 2 - .2), 0, b * (d / 2 - .15), g); if (d > 3) for (const f of [-.3, 0, .3]) kotak(1.3, .5, .7, [0xffffff, 0x3b82f0, 0x6b7a90][Math.round(f * 3.4) + 1], 0, .05, f * d, g); else kotak(w - .5, .9, d - .2, 0x8fa0b5, 0, .05, 0, g); h = 2.6; }
     else if (p.rupa === 'stp') { for (const f of [-.36, 0, .36]) { silinder(.55, .55, .7, status ? bmb : 0xb9c6d6, f * w, 0, 0, g); silinder(.45, .45, .05, 0x4f8f86, f * w, .68, 0, g); } h = 2; }
     else if (p.rupa === 'cerobong') { kotak(w, 1.1, d, din, 0, 0, 0, g); kotak(w + .2, .2, d + .2, status ? bmb : 0x8793a5, 0, 1.05, 0, g); silinder(.16, .22, 2.6, 0x8793a5, .2, 0, 0, g); h = 3.2; }
-    else if (/guard/.test(p.rupa)) { const m = p.rupa === 'guard0' && !status; kotak(w, 1.1, d, m ? 0xd5dbe3 : din, 0, 0, 0, g); kotak(w + .35, .24, d + .35, m ? 0xa3aebd : bmb, 0, 1.08, 0, g); if (!m) papak(w * .6, .4, .04, kaca, 0, .5, d / 2, g); h = 2.4; }
+    else if (p.rupa === 'guard') { kotak(w, 1.1, d, din, 0, 0, 0, g); kotak(w + .35, .24, d + .35, bmb, 0, 1.08, 0, g); papak(w * .6, .4, .04, kaca, 0, .5, d / 2, g); h = 2.4; }
     else if (p.rupa === 'pejabat' || p.rupa === 'rumah') { kotak(w, 1.25, d, din, 0, 0, 0, g); atap(1.2, .75); papak(.34, .42, .05, kaca, -w / 4, .5, d / 2, g); papak(.34, .42, .05, kaca, w / 4, .5, d / 2, g); papak(.36, .75, .05, 0x9a6b42, 0, 0, d / 2, g); h = 2.8; }
     else { kotak(w, 1.15, d, din, 0, 0, 0, g); atap(1.1, .65); papak(Math.min(1, w * .4), .75, .05, 0x9a6b42, 0, 0, d / 2, g); h = 2.8; }
     g.userData.h = h; return g;
