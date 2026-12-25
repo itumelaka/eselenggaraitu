@@ -15,6 +15,7 @@ Aktif sejak 22 Disember 2026. Makluman tiket baharu dan agihan sudah diuji, dan 
 Aliran penuh, log masuk dan tiket pelapor sudah diuji oleh pentadbir. Bos sudah log masuk dan agih tiket ujian. Yang belum:
 
 - [ ] Staf log masuk, mula kerja dan hantar bukti siap.
+- [ ] Hantar satu tiket sebenar dengan 5 gambar dari telefon (kamera, satu demi satu). Semak 5 fail masuk folder gambar, lajur `GAMBAR_SEBELUM` ada 5 ID dipisah koma, semua gambar terpapar, dan masa hantar munasabah dengan internet ITU. Buang tiket ujian selepas itu.
 - [ ] Bos sahkan selesai.
 - [ ] Pengarah log masuk dan lihat Ringkasan.
 - [ ] Bos tambah satu jadual berkala dari Kalendar.
