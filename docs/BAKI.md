@@ -1,6 +1,6 @@
 # Kerja tinggal
 
-Dikemas kini 25 Disember 2026. Versi semasa: PWA 1.11.1, backend 1.8.0. Tanda `[x]` dan buang baris bila selesai.
+Dikemas kini 25 Disember 2026. Versi semasa: PWA 1.11.2, backend 1.8.1. Tanda `[x]` dan buang baris bila selesai.
 
 ## 1. WhatsApp (Fonnte)
 
@@ -22,9 +22,9 @@ Aliran penuh, log masuk dan tiket pelapor sudah diuji oleh pentadbir. Bos sudah 
 
 ## 3. Pembentangan 18 Januari 2027 dan pengumuman
 
-Tiket, sejarah, jadual dan gambar ujian sudah dibuang pada 23 Disember 2026; tiket seterusnya bermula dengan `SEL-<tahun>-0001`. Manual pengguna (20 muka) dan slaid latihan Canva (37 slaid) sudah dikemas kini untuk peta 3D serta pilihan unit dan bilik. Kedua-duanya tertulis versi 1.10.5. Sejak 1.11.0, borang lapor dan Kerja dah siap boleh menerima sehingga 3 gambar.
+Tiket, sejarah, jadual dan gambar ujian sudah dibuang pada 23 Disember 2026; tiket seterusnya bermula dengan `SEL-<tahun>-0001`. Manual pengguna (20 muka) dan slaid latihan Canva (37 slaid) sudah dikemas kini untuk peta 3D serta pilihan unit dan bilik. Kedua-duanya tertulis versi 1.10.5. Sejak 1.11.0, borang lapor dan Kerja dah siap boleh menerima sehingga 5 gambar (mulai 1.11.2).
 
-- [ ] Bina semula manual PDF (`python3 docs/manual/bina.py`; teks sudah dikemas kini untuk 3 gambar) dan kemas kini slaid Canva: ruang gambar kini "maksimum 3".
+- [ ] Bina semula manual PDF (`python3 docs/manual/bina.py`; teks sudah dikemas kini untuk 5 gambar) dan kemas kini slaid Canva: ruang gambar kini "maksimum 5".
 
 - [ ] Sediakan 3 hingga 4 laporan contoh berbeza jenis beberapa hari sebelum pembentangan. Maklumkan bos dan staf dahulu, kerana e-mel dan WhatsApp sebenar akan dihantar. Buang laporan contoh selepas pembentangan.
 - [ ] Uji Peta 3D, *Skrin penuh* dan *Auto pusing* pada laptop dan projektor yang akan digunakan. Log masuk semula pada pagi itu (sesi tamat selepas 6 jam).
