@@ -7,7 +7,7 @@ Tiket dan jadual selenggara untuk Unit Selenggara, Institut Teknologi Unggas.
 - **Data:** Google Sheets. Gambar disimpan dalam folder Drive persendirian.
 - **Log masuk:** Google. Pasukan disemak dalam tab `PASUKAN`; pelapor disemak dalam tab `PELAPOR` (`NAMA`, `EMEL`, `AKTIF`). Akaun yang tiada dalam dua tab itu, atau `AKTIF` bukan TRUE, ditolak.
 
-Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.11.1, backend 1.8.0)
+Laman: https://itumelaka.github.io/eselenggaraitu/ (PWA 1.11.2, backend 1.8.1)
 
 Dokumen: [rekod perubahan](docs/PERUBAHAN.md) · [manual pengguna (PDF)](docs/Manual-eSelenggara-ITU.pdf) · [pemasangan](docs/PASANG.md) · [kerja tinggal](docs/BAKI.md)
 
