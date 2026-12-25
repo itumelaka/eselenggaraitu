@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.8.0';
+const VERSI_API = '1.8.1';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -39,7 +39,7 @@ function audit_(emel, apa, butiran) {
 function doGet() { return json_({service:'eSelenggara ITU', version:VERSI_API}); }
 function doPost(e) {
   try {
-    if (!e || !e.postData || e.postData.length > 4500000) throw Error('REQUEST');
+    if (!e || !e.postData || e.postData.length > 7500000) throw Error('REQUEST');
     const r = JSON.parse(e.postData.contents);
     if (!r || typeof r !== 'object' || typeof r.action !== 'string') throw Error('REQUEST');
     return json_({ok:true, result:laksana_(r.action, r.token, r.data || {})});
@@ -200,9 +200,9 @@ function gambar_(u, d) {
 }
 
 /* ---------- Tulisan ---------- */
-/* Sehingga 3 gambar setiap kali. ID disimpan dalam lajur yang sama, dipisah koma, jadi tiket lama (satu ID) tidak berubah.
+/* Sehingga 5 gambar setiap kali. ID disimpan dalam lajur yang sama, dipisah koma, jadi tiket lama (satu ID) tidak berubah.
    Pelayar lama yang hantar satu objek masih diterima. */
-const MAX_GAMBAR = 3;
+const MAX_GAMBAR = 5;
 function idGambar_(v) { return String(v || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, MAX_GAMBAR); }
 function bilGambar_(v) { return idGambar_(v).length; }
 function simpanGambar_(g, nama) {
