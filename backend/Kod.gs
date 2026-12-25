@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.7.0';
+const VERSI_API = '1.8.0';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -39,7 +39,7 @@ function audit_(emel, apa, butiran) {
 function doGet() { return json_({service:'eSelenggara ITU', version:VERSI_API}); }
 function doPost(e) {
   try {
-    if (!e || !e.postData || e.postData.length > 1500000) throw Error('REQUEST');
+    if (!e || !e.postData || e.postData.length > 4500000) throw Error('REQUEST');
     const r = JSON.parse(e.postData.contents);
     if (!r || typeof r !== 'object' || typeof r.action !== 'string') throw Error('REQUEST');
     return json_({ok:true, result:laksana_(r.action, r.token, r.data || {})});
@@ -166,7 +166,7 @@ function data_(u) {
   const semua = baca_('PASUKAN'), nama = {};
   semua.forEach(p => nama[p.ID] = p.NAMA);
   const tiket = baca_('TIKET').filter(t => ahli || emel_(t.PELAPOR_EMEL) === emel_(u.emel)).map(t => {
-    const o = {no:t.NO, dicipta:ms_(t.DICIPTA), jenis:t.JENIS, ...pecahLokasi_(t.LOKASI), kategori:t.KATEGORI, tajuk:t.TAJUK, keterangan:t.KETERANGAN, pelapor:t.PELAPOR, saya:Boolean(t.PELAPOR_EMEL) && emel_(t.PELAPOR_EMEL) === emel_(u.emel), staf:t.STAF, namaStaf:nama[t.STAF] || '', status:t.STATUS, mula:ms_(t.MULA), siap:ms_(t.SIAP), disahkan:ms_(t.DISAHKAN), sebelum:Boolean(t.GAMBAR_SEBELUM), selepas:Boolean(t.GAMBAR_SELEPAS), versi:t.VERSI, sejarah:hist[t.NO] || []};
+    const o = {no:t.NO, dicipta:ms_(t.DICIPTA), jenis:t.JENIS, ...pecahLokasi_(t.LOKASI), kategori:t.KATEGORI, tajuk:t.TAJUK, keterangan:t.KETERANGAN, pelapor:t.PELAPOR, saya:Boolean(t.PELAPOR_EMEL) && emel_(t.PELAPOR_EMEL) === emel_(u.emel), staf:t.STAF, namaStaf:nama[t.STAF] || '', status:t.STATUS, mula:ms_(t.MULA), siap:ms_(t.SIAP), disahkan:ms_(t.DISAHKAN), sebelum:bilGambar_(t.GAMBAR_SEBELUM), selepas:bilGambar_(t.GAMBAR_SELEPAS), versi:t.VERSI, sejarah:hist[t.NO] || []};
     // Pelapor nampak perkembangan, bukan kos atau harga kontraktor.
     if (!ahli) { o.sejarah = o.sejarah.map(h => ({masa:h.masa, oleh:h.oleh, apa:h.apa, nota:''})); return o; }
     return Object.assign(o, {jalan:t.JALAN, kontraktor:t.KONTRAKTOR, kosLulus:+t.KOS_LULUS || 0, kosKontraktor:+t.KOS_KONTRAKTOR || 0, invois:t.NO_INVOIS, kosAlat:+t.KOS_ALAT || 0, jadual:t.JADUAL_ID, alat:alat[t.NO] || [], harga:harga[t.NO] || []});
@@ -187,7 +187,9 @@ function gambar_(u, d) {
   const t = baca_('TIKET').find(x => x.NO === d.no);
   if (!t) throw Error('INPUT');
   if (!lihat_(u) && emel_(t.PELAPOR_EMEL) !== emel_(u.emel)) throw Error('FORBIDDEN');
-  const id = d.jenis === 'selepas' ? t.GAMBAR_SELEPAS : t.GAMBAR_SEBELUM;
+  const i = d.i === undefined ? 0 : d.i;
+  if (!Number.isInteger(i) || i < 0 || i >= MAX_GAMBAR) throw Error('INPUT');
+  const id = idGambar_(d.jenis === 'selepas' ? t.GAMBAR_SELEPAS : t.GAMBAR_SEBELUM)[i];
   if (!id) throw Error('INPUT');
   // Hanya gambar di dalam folder sistem boleh keluar, walaupun ID dalam Sheet terusik.
   const f = DriveApp.getFileById(id), folder = PropertiesService.getScriptProperties().getProperty('FOLDER_GAMBAR'), induk = f.getParents();
@@ -198,12 +200,20 @@ function gambar_(u, d) {
 }
 
 /* ---------- Tulisan ---------- */
+/* Sehingga 3 gambar setiap kali. ID disimpan dalam lajur yang sama, dipisah koma, jadi tiket lama (satu ID) tidak berubah.
+   Pelayar lama yang hantar satu objek masih diterima. */
+const MAX_GAMBAR = 3;
+function idGambar_(v) { return String(v || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, MAX_GAMBAR); }
+function bilGambar_(v) { return idGambar_(v).length; }
 function simpanGambar_(g, nama) {
-  if (!g) return '';
-  if (typeof g !== 'object' || g.mime !== 'image/jpeg' || typeof g.base64 !== 'string' || g.base64.length > 1400000 || !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(g.base64)) throw Error('PHOTO');
+  if (!g || (Array.isArray(g) && !g.length)) return '';
+  const senarai = Array.isArray(g) ? g : [g];
+  if (senarai.length > MAX_GAMBAR) throw Error('PHOTO');
+  senarai.forEach(x => { if (!x || typeof x !== 'object' || x.mime !== 'image/jpeg' || typeof x.base64 !== 'string' || x.base64.length > 1400000 || !/^\/9j\/[A-Za-z0-9+/]*={0,2}$/.test(x.base64)) throw Error('PHOTO'); });
   const folder = PropertiesService.getScriptProperties().getProperty('FOLDER_GAMBAR');
   if (!folder) throw Error('CONFIG');
-  return DriveApp.getFolderById(folder).createFile(Utilities.newBlob(Utilities.base64Decode(g.base64), 'image/jpeg', nama + '.jpg')).getId();
+  const f = DriveApp.getFolderById(folder);
+  return senarai.map((x, i) => f.createFile(Utilities.newBlob(Utilities.base64Decode(x.base64), 'image/jpeg', nama + (senarai.length > 1 ? '-' + (i + 1) : '') + '.jpg')).getId()).join(',');
 }
 function log_(no, oleh, apa, nota) { tambah_('SEJARAH', {NO:no, MASA:new Date(), OLEH:oleh, TINDAKAN:apa, CATATAN:nota || ''}); }
 function noBaharu_() {
@@ -304,8 +314,9 @@ function siap_(u, d) {
     perluPetugas_(u, t);
     const luar = t.STATUS === ST.KONTRAKTOR;
     if (luar) { t.KOS_KONTRAKTOR = wang_(d.kosKontraktor); t.NO_INVOIS = teks_(d.invois, 0, 60); }
-    if (!d.gambar && !t.GAMBAR_SELEPAS) throw Error('PHOTO');
-    if (d.gambar) t.GAMBAR_SELEPAS = simpanGambar_(d.gambar, t.NO + '-selepas');
+    const baru = Array.isArray(d.gambar) ? d.gambar.length > 0 : Boolean(d.gambar);
+    if (!baru && !t.GAMBAR_SELEPAS) throw Error('PHOTO');
+    if (baru) t.GAMBAR_SELEPAS = simpanGambar_(d.gambar, t.NO + '-selepas');
     const kini = new Date();
     baris.forEach(b => tambah_('ALAT_GANTI', Object.assign({NO:t.NO, MASA:kini, OLEH:u.nama}, b)));
     t.KOS_ALAT = Math.round(((+t.KOS_ALAT || 0) + baris.reduce((s, b) => s + b.JUMLAH, 0)) * 100) / 100;
