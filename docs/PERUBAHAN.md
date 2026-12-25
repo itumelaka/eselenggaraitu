@@ -6,6 +6,7 @@ Terkini di atas. PWA ialah laman; backend ialah Apps Script.
 
 | Versi | Perubahan |
 | --- | --- |
+| PWA 1.11.2, backend 1.8.1 | Had gambar dinaikkan daripada 3 kepada 5 (tidak wajib cukup 5; kerja siap masih perlu sekurang-kurangnya satu). Had saiz permintaan 7.5 MB. |
 | PWA 1.11.1 | Gambar ditambah satu demi satu (kamera atau galeri), bukan diganti. Pratonton kecil dengan butang ✕ untuk buang; ruang gambar hilang bila sudah 3. |
 | PWA 1.11.0, backend 1.8.0 | Sehingga 3 gambar bagi gambar kerosakan (semasa melapor) dan gambar selepas siap. ID gambar disimpan dalam lajur yang sama, dipisah koma; tiket lama dengan satu gambar tidak berubah. Butang gambar menunjukkan bilangan dan memaparkan semua sekali gus. Had saiz permintaan dinaikkan kepada 4.5 MB. |
 
