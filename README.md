@@ -19,6 +19,7 @@ Repo ini awam. Jangan simpan nama staf, e-mel, nombor telefon, ID Sheet atau rah
 - Had: 60 permintaan seminit setiap pengguna; 8 tiket sejam bagi pelapor, 40 bagi pasukan.
 - Tab `AUDIT`: log masuk, akaun ditolak, tindakan ditolak, perubahan jadual dan lokasi. Tindakan tiket ada dalam `SEJARAH`.
 - Gambar hanya boleh dibuka melalui sistem, dan hanya fail dalam folder gambar.
+- Gambar: JPEG sahaja, maksimum 5 setiap kiriman, setiap satu dikecilkan dalam pelayar (bawah kira-kira 1 MB). Had permintaan 7.5 MB.
 
 ## Aliran tiket
 
@@ -38,6 +39,8 @@ Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos
 **Papan:** peta 3D langsung ialah paparan utama; butang *Papan* menukar kepada papan biasa, dan pilihan diingati pada peranti. Papan biasa juga digunakan jika peranti tiada WebGL. Jika kad grafik terputus, Papan biasa muncul sendiri dan peta 3D dicuba semula. Pergerakan ikut data: bangunan merah ada kecemasan, kuning ada tiket terbuka, pin jatuh bila tiket baharu masuk, van dan pekerja bila status `Dalam tindakan` (biru) atau `Kerja kontraktor` (merah jambu), percikan hijau bila disahkan selesai. Data dimuat semula setiap minit pada halaman Papan dan setiap dua minit pada halaman lain. Siang dan malam ikut jam Malaysia. *Skrin penuh* sesuai untuk TV; guna akaun `PANTAU`. Bangunan, jalan dan sempadan ikut gambar satelit (`pelan.js`). Peta boleh dipusing 360 darjah, dizum dan dialih; *Auto pusing* sesuai untuk TV dan kompas kembali ke utara. Tekan bangunan untuk lihat tiket semua lokasi di dalamnya.
 
 **Cuaca pada peta:** gabungan radar RainViewer (gambar setiap 10 minit) dan model Open-Meteo. Hujan dipapar jika radar nampak hujan di atas ITU, atau jika model kata hujan dan radar nampak hujan dalam 10 km (`HAMPIR` dalam `app.js`). Satu sumber sahaja tidak mencukupi: pada 23 Disember 2026 model terlalu awal, manakala radar terlepas hujan lebat di ITU. Paparan masih boleh tersasar atau lewat. Suhu, awan dan ramalan ikut Open-Meteo. Paras *Kolam Tadahan Hujan* ialah anggaran daripada hujan terkumpul, bukan bacaan sensor. Kedua-dua sumber percuma untuk kegunaan bukan komersial dan pendidikan; pautan sumber wajib kekal. Hanya koordinat ITU dihantar, tanpa token atau data pengguna.
+
+**Gambar:** sehingga 5 gambar kerosakan semasa melapor (pilihan) dan sehingga 5 gambar selepas siap (sekurang-kurangnya satu). Gambar ditambah satu demi satu dari kamera atau galeri, dengan pratonton dan butang ✕; menghantar gambar selepas siap yang baharu menggantikan set lama. ID fail Drive disimpan dalam lajur `GAMBAR_SEBELUM` dan `GAMBAR_SELEPAS` yang sama, dipisah koma, jadi tiket lama (satu ID) tidak berubah. Had dalam `MAX_GAMBAR` (Kod.gs) dan `MAXG` (app.js); ubah kedua-duanya bersama.
 
 **Unit dan bilik:** untuk Kuarters Blok A hingga D dan Asrama Pelatih SKM Blok E dan F, pelapor pilih blok, kemudian unit (`A-1-1` hingga `A-4-2`) atau *Kawasan umum*. Untuk Asrama Pegawai, nombor bilik ditaip. Unit disimpan sekali dalam `LOKASI` tiket ("Kuarters Blok A, unit A-2-2"), jadi tiada lajur baharu dan tiket lama tidak berubah. Peraturannya dalam `unitLokasi_` (`Kod.gs`).
 
