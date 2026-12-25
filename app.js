@@ -285,13 +285,14 @@ function tindakan(t) {
   return h;
 }
 function butiran(no) {
-  const t = cari(no); if (!t) return; dibuka = no;
+  const t = cari(no); if (!t) return; dibuka = no; if (galeriNo !== no) { galeri.bukti = []; galeriNo = no; }
   const L = t.jalan === 'KONTRAKTOR' || /ontraktor/.test(t.status) ? LUAR : LANGKAH, i = L.indexOf(t.status), boleh = bos() && t.status === 'Perlu kontraktor';
   tunjuk(`<small>${esc(t.no)}</small><h2 id="dh">${esc(t.tajuk)}</h2><p>${jenis(t)}${cip(t)}</p>${i < 0 ? '' : `<ol class="lang">${L.map((s, n) => `<li class="${n < i || t.status === 'Selesai' ? 'd' : n === i ? 'n' : ''}">${s}</li>`).join('')}</ol>`}<p style="margin-top:14px;white-space:pre-wrap">${esc(t.keterangan) || 'Tiada keterangan tambahan.'}</p><p class="m" style="margin-top:8px">${esc(t.tempat || t.lokasi)} · ${esc(t.kategori)}<br>Dilapor oleh ${esc(t.pelapor)} · ${esc(t.namaStaf || 'Belum diagih')}</p>
   ${t.sebelum || t.selepas ? `<div class="ph">${t.sebelum ? `<button class="btn g" data-g="sebelum" data-n="${+t.sebelum}">Gambar kerosakan${+t.sebelum > 1 ? ` (${+t.sebelum})` : ''}</button>` : ''}${t.selepas ? `<button class="btn g" data-g="selepas" data-n="${+t.selepas}">Gambar selepas siap${+t.selepas > 1 ? ` (${+t.selepas})` : ''}</button>` : ''}</div>` : ''}
   ${t.harga && t.harga.length ? `<h3 style="margin-top:18px">Sebut harga kontraktor</h3>${t.harga.map(s => `<div class="sh"><span><b>${esc(s.kontraktor)}</b><br><small>${[s.telefon, s.nota, s.status === 'BAHARU' ? '' : s.status.toLowerCase()].filter(Boolean).map(esc).join(' · ')}</small></span><span><b>${rm(s.jumlah)}</b> ${boleh && s.status === 'BAHARU' ? `<button class="btn" data-l="${esc(s.id)}">Luluskan</button>` : ''}</span></div>`).join('')}` : ''}
   ${kos(t) ? `<h3 style="margin-top:18px">Kos</h3><div class="wang">${t.alat.map(a => `<span>${esc(a.nama)} × ${esc(a.kuantiti)}</span><span>${rm(a.jumlah)}</span>`).join('')}${t.kosKontraktor ? `<span>${esc(t.kontraktor)}${t.invois ? ', invois ' + esc(t.invois) : ''}</span><span>${rm(t.kosKontraktor)}</span>` : ''}<span class="jum">Jumlah</span><span class="jum">${rm(kos(t))}</span></div>` : ''}
   ${tindakan(t)}<p class="err" id="err" role="alert" style="margin-top:10px"></p><h3 style="margin-top:14px">Sejarah</h3><ol class="sej">${t.sejarah.map(h => `<li><small>${ft(h.masa)} · ${esc(h.oleh)}</small><p>${esc(h.apa)}${h.nota ? ': ' + esc(h.nota) : ''}</p></li>`).join('')}</ol>`);
+  galeriLukis('bukti');
 }
 const v = i => $(i).value.trim(), n = i => { const x = $(i).value; return x === '' ? NaN : +x; }, salah = m => { throw Error(m); }, wajib = i => v(i).length < 5 ? ($(i).focus(), salah('Isi sebab atau catatan, sekurang-kurangnya 5 aksara.')) : v(i);
 async function buatTiket(a) {
@@ -303,8 +304,8 @@ async function buatTiket(a) {
     d.alat = [...document.querySelectorAll('.alat')].map(r => ({nama:r.querySelector('[data-a=nama]').value.trim(), kuantiti:+r.querySelector('[data-a=kuantiti]').value, harga:r.querySelector('[data-a=harga]').value === '' ? NaN : +r.querySelector('[data-a=harga]').value}));
     if (d.alat.some(x => x.nama.length < 2 || !(x.kuantiti > 0) || !(x.harga >= 0))) salah('Lengkapkan nama, bilangan dan harga setiap alat ganti, atau buang barisnya.');
     if (t.status === 'Kerja kontraktor') { d.kosKontraktor = n('kk'); d.invois = v('iv'); if (!(d.kosKontraktor >= 0)) salah('Isi kos sebenar kontraktor.'); }
-    if (!$('bukti').files.length && !t.selepas) salah('Lampirkan gambar selepas siap.');
-    d.gambar = await kecilBanyak($('bukti').files); h = ['SIAP', 'Dihantar kepada bos', 'Tiket ditutup selepas bos sahkan.'];
+    if (!galeri.bukti.length && !t.selepas) salah('Lampirkan gambar selepas siap.');
+    d.gambar = await kecilBanyak(galeri.bukti); h = ['SIAP', 'Dihantar kepada bos', 'Tiket ditutup selepas bos sahkan.'];
   }
   if (a === 'kontraktor') { d.sebab = wajib('sebabk'); }
   if (a === 'sebutharga') { Object.assign(d, {kontraktor:v('kn'), telefon:v('kt'), jumlah:n('kj'), catatan:v('kc')}); if (d.kontraktor.length < 3 || !(d.jumlah > 0)) salah('Isi nama kontraktor dan harga.'); }
@@ -312,9 +313,22 @@ async function buatTiket(a) {
   if (a === 'batal') { d.sebab = wajib('sebabb'); h = ['BATAL', 'Tiket dibatalkan', '', 1]; }
   if (a === 'sahkan') { d.catatan = v('nota'); h = ['SELESAI', 'Kerja disahkan selesai', kos(t) ? 'Kos ' + rm(kos(t)) : '']; }
   if (a === 'pulang') { d.sebab = wajib('nota'); h = ['PULANG', 'Dipulangkan kepada staf', '', 1]; }
-  await api(a, d); await muat(); if (h) hasil(t.no, ...h); else { butiran(t.no); toast(a === 'mula' ? 'Kerja dimulakan.' : a === 'sebutharga' ? 'Sebut harga disimpan.' : 'Tiket dikemas kini.'); }
+  await api(a, d); if (a === 'siap') galeri.bukti = []; await muat(); if (h) hasil(t.no, ...h); else { butiran(t.no); toast(a === 'mula' ? 'Kerja dimulakan.' : a === 'sebutharga' ? 'Sebut harga disimpan.' : 'Tiket dikemas kini.'); }
 }
-/* Sehingga 3 gambar; setiap satu dikecilkan seperti biasa. Tiada gambar: tiada medan dihantar. */
+/* Gambar ditambah satu demi satu dari kamera atau galeri, sehingga 3. Input dikosongkan selepas setiap pilihan,
+   jadi gambar baharu ditambah, bukan menggantikan gambar sebelumnya. */
+const MAXG = 3, galeri = {pic:[], bukti:[]}; let galeriNo = null;
+function galeriLukis(id) {
+  const inp = $(id); if (!inp) return; const lbl = inp.closest('label'), s = galeri[id]; let pv = $('pv-' + id);
+  if (!pv) { pv = document.createElement('div'); pv.id = 'pv-' + id; pv.className = 'pv'; lbl.after(pv); }
+  pv.querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src));
+  pv.innerHTML = s.map((f, i) => `<span><img src="${URL.createObjectURL(f)}" alt="Gambar ${i + 1}"><button type="button" data-gx="${id}|${i}" aria-label="Buang gambar ${i + 1}">✕</button></span>`).join('')
+    + (s.length ? `<small>${s.length}/${MAXG} gambar.${s.length < MAXG ? ' Tekan ruang gambar sekali lagi untuk tambah.' : ''}</small>` : '');
+  lbl.hidden = s.length >= MAXG;
+}
+function galeriTambah(id) { const inp = $(id), lebih = galeri[id].length + inp.files.length > MAXG; for (const f of inp.files) if (galeri[id].length < MAXG) galeri[id].push(f); inp.value = ''; galeriLukis(id); if (lebih) toast('Maksimum 3 gambar. Gambar selebihnya tidak diambil.'); }
+document.addEventListener('change', e => { if (Object.hasOwn(galeri, e.target.id)) galeriTambah(e.target.id); });
+/* Setiap gambar dikecilkan seperti biasa. Tiada gambar: tiada medan dihantar. */
 async function kecilBanyak(fail) {
   const s = [...(fail || [])]; if (!s.length) return undefined;
   if (s.length > 3) throw Error('Pilih maksimum 3 gambar.');
@@ -380,14 +394,15 @@ document.addEventListener('click', e => {
   else if ('at' in d) { $('alat').insertAdjacentHTML('beforeend', alatBaris()); $('alat').lastElementChild.querySelector('input').focus(); } else if ('ax' in d) b.closest('.alat').remove();
   else if ('a1' in d) { $('err').textContent = ''; buat(b, () => buatTiket(d.a1)); }
   else if ('l' in d) buat(b, async () => { const t = cari(dibuka), s = t.harga.find(x => x.id === d.l); await api('lulus', {no:t.no, versi:t.versi, id:d.l}); await muat(); hasil(t.no, 'LULUS', s.kontraktor, 'Diluluskan ' + rm(s.jumlah)); });
+  else if ('gx' in d) { const [id, k] = d.gx.split('|'); galeri[id].splice(+k, 1); galeriLukis(id); }
   else if ('g' in d) buat(b, async () => { const n = Math.min(3, Math.max(1, +d.n || 1)), no = dibuka, imej = []; for (let k = 0; k < n; k++) { const g = await api('gambar', {no, jenis:d.g, i:k}), i = new Image(); i.alt = b.textContent + (n > 1 ? ' ' + (k + 1) : ''); i.src = 'data:' + (g.mime === 'image/jpeg' ? g.mime : 'image/png') + ';base64,' + g.base64; imej.push(i); } b.replaceWith(...imej); });
 });
 /* Popup condong mengikut tetikus */
 if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) { $('dlg').onpointermove = e => { const b = $('dlg').getBoundingClientRect(); $('kad').style.transform = `rotateY(${((e.clientX - b.left) / b.width - .5) * 5}deg) rotateX(${(.5 - (e.clientY - b.top) / b.height) * 3}deg)`; }; $('dlg').onpointerleave = () => $('kad').style.transform = ''; }
 $('loc').onchange = () => medanUnit('loc');
 $('form').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => {
-  const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, unit:unitDipilih('loc'), kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecilBanyak($('pic').files)});
-  $('form').reset(); medanUnit('loc'); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
+  const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, unit:unitDipilih('loc'), kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecilBanyak(galeri.pic)});
+  $('form').reset(); galeri.pic = []; galeriLukis('pic'); medanUnit('loc'); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
 }); };
 window.eSelenggara = {kiraCuaca, bacaRadar, radar, tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
 menunggu = !DEMO && window.top === window.self && (/[?&]code=/.test(location.search) || (() => { try { return !!sessionStorage.getItem(KS); } catch { return false; } })());
