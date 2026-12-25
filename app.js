@@ -277,7 +277,7 @@ function tindakan(t) {
   const nota = wakil ? `<p class="m">${p.adaEmel ? 'Pentadbir ICT mengisi bagi pihak ' + esc(p.nama) : esc(p.nama) + ' belum ada e-mel, jadi bos boleh isi bagi pihaknya'}.</p>` : '';
   if (st === 'Menunggu pengesahan') h += bos() ? `<div class="box"><h3>Pengesahan bos</h3>${t.kosKontraktor > t.kosLulus && t.jalan === 'KONTRAKTOR' ? `<p class="err">Kos kontraktor ${rm(t.kosKontraktor - t.kosLulus)} lebih daripada yang diluluskan.</p>` : ''}<label for="nota">Catatan (wajib jika dipulangkan)<textarea id="nota" rows="2" maxlength="800"></textarea></label><button class="btn" data-a1="sahkan">Sahkan selesai</button><button class="btn bad" data-a1="pulang">Pulangkan</button></div>` : '<div class="box">Menunggu bos sahkan kerja ini.</div>';
   if (petugas && st === 'Baharu') h += `<div class="box">${nota}<button class="btn" data-a1="mula">Mula kerja</button></div>`;
-  if (petugas && (st === 'Dalam tindakan' || luar)) h += `<div class="box"><h3>${luar ? 'Kontraktor dah siap' : 'Kerja dah siap'}</h3>${nota}${fieldSebab('nota', 'Apa yang dibuat?')}${luar ? `<div class="f"><label for="kk">Kos sebenar (RM)<input id="kk" type="number" min="0" step="0.01" inputmode="decimal" value="${t.kosKontraktor || t.kosLulus}"></label><label for="iv">No. invois<input id="iv" maxlength="60" value="${esc(t.invois)}"></label></div>` : ''}<div id="alat"></div><button type="button" class="btn g" data-at>Tambah alat ganti</button><label for="bukti" style="margin-top:12px">Gambar selepas siap${t.selepas ? ' (sudah ada, boleh ganti)' : ''}<input id="bukti" type="file" accept="image/*"></label><button class="btn" data-a1="siap">Hantar untuk pengesahan</button></div>`;
+  if (petugas && (st === 'Dalam tindakan' || luar)) h += `<div class="box"><h3>${luar ? 'Kontraktor dah siap' : 'Kerja dah siap'}</h3>${nota}${fieldSebab('nota', 'Apa yang dibuat?')}${luar ? `<div class="f"><label for="kk">Kos sebenar (RM)<input id="kk" type="number" min="0" step="0.01" inputmode="decimal" value="${t.kosKontraktor || t.kosLulus}"></label><label for="iv">No. invois<input id="iv" maxlength="60" value="${esc(t.invois)}"></label></div>` : ''}<div id="alat"></div><button type="button" class="btn g" data-at>Tambah alat ganti</button><label for="bukti" style="margin-top:12px">Gambar selepas siap (maksimum 3)${t.selepas ? ' (sudah ada, boleh ganti)' : ''}<input id="bukti" type="file" accept="image/*" multiple></label><button class="btn" data-a1="siap">Hantar untuk pengesahan</button></div>`;
   if (petugas && st === 'Dalam tindakan') h += `<div class="box"><h3>Tak boleh dibaiki sendiri?</h3>${fieldSebab('sebabk', 'Sebab perlu kontraktor luar')}<button class="btn g" data-a1="kontraktor">Minta kontraktor luar</button></div>`;
   if (st === 'Perlu kontraktor' && (petugas || bos())) h += `<div class="box"><h3>Tambah sebut harga</h3><div class="f"><label for="kn">Kontraktor<input id="kn" maxlength="90"></label><label for="kt">Telefon<input id="kt" type="tel" maxlength="30"></label><label for="kj">Harga (RM)<input id="kj" type="number" min="0" step="0.01" inputmode="decimal"></label></div><label for="kc">Catatan<input id="kc" maxlength="500"></label><button class="btn ${bos() && t.harga.length ? 'g' : ''}" data-a1="sebutharga">Simpan sebut harga</button></div>`;
   if (st === 'Perlu kontraktor' && bos()) h += `<div class="box"><h3>Jangan guna kontraktor</h3>${fieldSebab('sebabt', 'Sebab')}<button class="btn bad" data-a1="tolak">Kembalikan kepada staf</button></div>`;
@@ -288,7 +288,7 @@ function butiran(no) {
   const t = cari(no); if (!t) return; dibuka = no;
   const L = t.jalan === 'KONTRAKTOR' || /ontraktor/.test(t.status) ? LUAR : LANGKAH, i = L.indexOf(t.status), boleh = bos() && t.status === 'Perlu kontraktor';
   tunjuk(`<small>${esc(t.no)}</small><h2 id="dh">${esc(t.tajuk)}</h2><p>${jenis(t)}${cip(t)}</p>${i < 0 ? '' : `<ol class="lang">${L.map((s, n) => `<li class="${n < i || t.status === 'Selesai' ? 'd' : n === i ? 'n' : ''}">${s}</li>`).join('')}</ol>`}<p style="margin-top:14px;white-space:pre-wrap">${esc(t.keterangan) || 'Tiada keterangan tambahan.'}</p><p class="m" style="margin-top:8px">${esc(t.tempat || t.lokasi)} · ${esc(t.kategori)}<br>Dilapor oleh ${esc(t.pelapor)} · ${esc(t.namaStaf || 'Belum diagih')}</p>
-  ${t.sebelum || t.selepas ? `<div class="ph">${t.sebelum ? '<button class="btn g" data-g="sebelum">Gambar kerosakan</button>' : ''}${t.selepas ? '<button class="btn g" data-g="selepas">Gambar selepas siap</button>' : ''}</div>` : ''}
+  ${t.sebelum || t.selepas ? `<div class="ph">${t.sebelum ? `<button class="btn g" data-g="sebelum" data-n="${+t.sebelum}">Gambar kerosakan${+t.sebelum > 1 ? ` (${+t.sebelum})` : ''}</button>` : ''}${t.selepas ? `<button class="btn g" data-g="selepas" data-n="${+t.selepas}">Gambar selepas siap${+t.selepas > 1 ? ` (${+t.selepas})` : ''}</button>` : ''}</div>` : ''}
   ${t.harga && t.harga.length ? `<h3 style="margin-top:18px">Sebut harga kontraktor</h3>${t.harga.map(s => `<div class="sh"><span><b>${esc(s.kontraktor)}</b><br><small>${[s.telefon, s.nota, s.status === 'BAHARU' ? '' : s.status.toLowerCase()].filter(Boolean).map(esc).join(' · ')}</small></span><span><b>${rm(s.jumlah)}</b> ${boleh && s.status === 'BAHARU' ? `<button class="btn" data-l="${esc(s.id)}">Luluskan</button>` : ''}</span></div>`).join('')}` : ''}
   ${kos(t) ? `<h3 style="margin-top:18px">Kos</h3><div class="wang">${t.alat.map(a => `<span>${esc(a.nama)} × ${esc(a.kuantiti)}</span><span>${rm(a.jumlah)}</span>`).join('')}${t.kosKontraktor ? `<span>${esc(t.kontraktor)}${t.invois ? ', invois ' + esc(t.invois) : ''}</span><span>${rm(t.kosKontraktor)}</span>` : ''}<span class="jum">Jumlah</span><span class="jum">${rm(kos(t))}</span></div>` : ''}
   ${tindakan(t)}<p class="err" id="err" role="alert" style="margin-top:10px"></p><h3 style="margin-top:14px">Sejarah</h3><ol class="sej">${t.sejarah.map(h => `<li><small>${ft(h.masa)} · ${esc(h.oleh)}</small><p>${esc(h.apa)}${h.nota ? ': ' + esc(h.nota) : ''}</p></li>`).join('')}</ol>`);
@@ -303,8 +303,8 @@ async function buatTiket(a) {
     d.alat = [...document.querySelectorAll('.alat')].map(r => ({nama:r.querySelector('[data-a=nama]').value.trim(), kuantiti:+r.querySelector('[data-a=kuantiti]').value, harga:r.querySelector('[data-a=harga]').value === '' ? NaN : +r.querySelector('[data-a=harga]').value}));
     if (d.alat.some(x => x.nama.length < 2 || !(x.kuantiti > 0) || !(x.harga >= 0))) salah('Lengkapkan nama, bilangan dan harga setiap alat ganti, atau buang barisnya.');
     if (t.status === 'Kerja kontraktor') { d.kosKontraktor = n('kk'); d.invois = v('iv'); if (!(d.kosKontraktor >= 0)) salah('Isi kos sebenar kontraktor.'); }
-    if (!$('bukti').files[0] && !t.selepas) salah('Lampirkan gambar selepas siap.');
-    d.gambar = await kecil($('bukti').files[0]); h = ['SIAP', 'Dihantar kepada bos', 'Tiket ditutup selepas bos sahkan.'];
+    if (!$('bukti').files.length && !t.selepas) salah('Lampirkan gambar selepas siap.');
+    d.gambar = await kecilBanyak($('bukti').files); h = ['SIAP', 'Dihantar kepada bos', 'Tiket ditutup selepas bos sahkan.'];
   }
   if (a === 'kontraktor') { d.sebab = wajib('sebabk'); }
   if (a === 'sebutharga') { Object.assign(d, {kontraktor:v('kn'), telefon:v('kt'), jumlah:n('kj'), catatan:v('kc')}); if (d.kontraktor.length < 3 || !(d.jumlah > 0)) salah('Isi nama kontraktor dan harga.'); }
@@ -313,6 +313,12 @@ async function buatTiket(a) {
   if (a === 'sahkan') { d.catatan = v('nota'); h = ['SELESAI', 'Kerja disahkan selesai', kos(t) ? 'Kos ' + rm(kos(t)) : '']; }
   if (a === 'pulang') { d.sebab = wajib('nota'); h = ['PULANG', 'Dipulangkan kepada staf', '', 1]; }
   await api(a, d); await muat(); if (h) hasil(t.no, ...h); else { butiran(t.no); toast(a === 'mula' ? 'Kerja dimulakan.' : a === 'sebutharga' ? 'Sebut harga disimpan.' : 'Tiket dikemas kini.'); }
+}
+/* Sehingga 3 gambar; setiap satu dikecilkan seperti biasa. Tiada gambar: tiada medan dihantar. */
+async function kecilBanyak(fail) {
+  const s = [...(fail || [])]; if (!s.length) return undefined;
+  if (s.length > 3) throw Error('Pilih maksimum 3 gambar.');
+  const g = []; for (const f of s) g.push(await kecil(f)); return g;
 }
 async function kecil(f) {
   if (!f) return undefined; let b; try { b = await createImageBitmap(f); } catch { throw Error('Gambar itu tidak dapat dibaca. Pilih gambar JPEG atau PNG.'); }
@@ -374,13 +380,13 @@ document.addEventListener('click', e => {
   else if ('at' in d) { $('alat').insertAdjacentHTML('beforeend', alatBaris()); $('alat').lastElementChild.querySelector('input').focus(); } else if ('ax' in d) b.closest('.alat').remove();
   else if ('a1' in d) { $('err').textContent = ''; buat(b, () => buatTiket(d.a1)); }
   else if ('l' in d) buat(b, async () => { const t = cari(dibuka), s = t.harga.find(x => x.id === d.l); await api('lulus', {no:t.no, versi:t.versi, id:d.l}); await muat(); hasil(t.no, 'LULUS', s.kontraktor, 'Diluluskan ' + rm(s.jumlah)); });
-  else if ('g' in d) buat(b, async () => { const g = await api('gambar', {no:dibuka, jenis:d.g}), i = new Image(); i.alt = b.textContent; i.src = 'data:' + (g.mime === 'image/jpeg' ? g.mime : 'image/png') + ';base64,' + g.base64; b.replaceWith(i); });
+  else if ('g' in d) buat(b, async () => { const n = Math.min(3, Math.max(1, +d.n || 1)), no = dibuka, imej = []; for (let k = 0; k < n; k++) { const g = await api('gambar', {no, jenis:d.g, i:k}), i = new Image(); i.alt = b.textContent + (n > 1 ? ' ' + (k + 1) : ''); i.src = 'data:' + (g.mime === 'image/jpeg' ? g.mime : 'image/png') + ';base64,' + g.base64; imej.push(i); } b.replaceWith(...imej); });
 });
 /* Popup condong mengikut tetikus */
 if (matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches) { $('dlg').onpointermove = e => { const b = $('dlg').getBoundingClientRect(); $('kad').style.transform = `rotateY(${((e.clientX - b.left) / b.width - .5) * 5}deg) rotateX(${(.5 - (e.clientY - b.top) / b.height) * 3}deg)`; }; $('dlg').onpointerleave = () => $('kad').style.transform = ''; }
 $('loc').onchange = () => medanUnit('loc');
 $('form').onsubmit = e => { e.preventDefault(); buat(e.submitter, async () => {
-  const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, unit:unitDipilih('loc'), kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecil($('pic').files[0])});
+  const k = $('jk').checked, no = await api('cipta', {jenis:k ? 'Kecemasan' : 'Aduan biasa', lokasi:$('loc').value, unit:unitDipilih('loc'), kategori:$('cat').value, tajuk:v('ttl'), keterangan:v('det'), gambar:await kecilBanyak($('pic').files)});
   $('form').reset(); medanUnit('loc'); await muat().catch(() => {}); if (D) { if (izin()[0] === 'papan') pergi('papan'); else tapis('', '', ''); hasil(no, 'DITERIMA', 'Tiket berjaya dihantar', 'Simpan nombor ini untuk rujukan.', k); }
 }); };
 window.eSelenggara = {kiraCuaca, bacaRadar, radar, tukar:async () => { token = DEMO.token(); $('fs').value = 'buka'; $('fl').value = $('fj').value = $('q').value = ''; D = await api('data'); if (!bos() && !staf() && !pantau()) $('fs').value = ''; pergi(izin()[0]); }, muat};
