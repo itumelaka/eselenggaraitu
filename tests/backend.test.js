@@ -206,3 +206,17 @@ test('jadual boleh ikut unit, dan tiket jadual membawa unit', () => {
   no('b', 'jadual', j, 'INPUT'); ok('b', 'jadual', {...j, unit:'A-1-1'}); const d = ok('b', 'data');
   A.equal(d.jadual[0].unit, 'A-1-1'); A.equal(d.jadual[0].lokasi, 'Kuarters Blok A'); A.equal(d.tiket[0].tempat, 'Kuarters Blok A, unit A-1-1');
 });
+test('gambar: sehingga 3 gambar, lajur sama, tiket lama satu gambar masih dibaca', () => {
+  const G2 = {mime:'image/jpeg', base64:'/9j/def'}, G3 = {mime:'image/jpeg', base64:'/9j/ghi'};
+  const n = baru({gambar:[G, G2, G3]}), ids = c.TIRUAN.db.s.TIKET[1][21];
+  A.equal(String(ids).split(',').length, 3); A.equal(T(n).sebelum, 3);
+  for (const i of [0, 1, 2]) A.equal(ok('p', 'gambar', {no:n, i}).mime, 'image/jpeg');
+  for (const i of [3, -1, 1.5, '1']) no('p', 'gambar', {no:n, i}, 'INPUT');
+  Object.keys(c.TIRUAN.cache).filter(k => /^(had|kadar)/.test(k)).forEach(k => delete c.TIRUAN.cache[k]);
+  no('q', 'cipta', {jenis:'Aduan biasa', lokasi:'Reban A', kategori:'Elektrik', tajuk:'Kipas mati', gambar:[G, G, G, G]}, 'PHOTO');
+  const lama = baru({gambar:G}); A.equal(T(lama).sebelum, 1); A.equal(ok('p', 'gambar', {no:lama}).mime, 'image/jpeg');
+  ok('b', 'agih', {...v(n), staf:'S1'}); ok('s1', 'mula', v(n));
+  no('s1', 'siap', {...v(n), catatan:'Siap semua', gambar:[]}, 'PHOTO');
+  ok('s1', 'siap', {...v(n), catatan:'Siap semua', gambar:[G, G2]}); A.equal(T(n).selepas, 2);
+  A.equal(ok('b', 'gambar', {no:n, jenis:'selepas', i:1}).mime, 'image/jpeg');
+});
