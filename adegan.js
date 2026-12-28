@@ -184,14 +184,14 @@ window.Adegan = (() => {
     }
     if (kilat > 0) { kilat = Math.max(0, kilat - dt * 1.9); amb.intensity = ambB + kilat * .45; if (panah) { panah.material.opacity = kilat; if (!kilat) { langitG.remove(panah); panah.geometry.dispose(); panah = null; } } }
   }
-  let skala = 60, langitG = null;
+  let skala = 60, langitG = null, bergerak = false;
   function lukis(t) {
     const dt = Math.min(.05, (t - last) / 1000 || 0); last = t;
     if (seret === null) { yaw += vy; vy *= .92; if (auto) yaw += dt * .14; else if (keUtara) { const d = Math.atan2(Math.sin(-.06 - yaw), Math.cos(-.06 - yaw)); yaw += d * (tenang ? 1 : Math.min(1, dt * 5)); condong += (0 - condong) * (tenang ? 1 : Math.min(1, dt * 5)); if (Math.abs(d) < .004 && Math.abs(condong) < .004) keUtara = false; } else if (!tenang && !dipusing) yaw += Math.sin(t / 5200) * .0003; }
     // Kamera mengelilingi tapak: yaw 360 darjah, condong ialah ubah suai sudut tegak. Jarak dikira supaya seluruh sempadan muat.
     const p = new (T().Vector3)(), kecil = cam.aspect < 1.1, C0 = [X(447), Z(kecil ? 405 : 410)], e0 = kecil ? 1.155 : .881, had2 = e => Math.max(.38, Math.min(1.45, e)), letak = (cx, cz, q, e) => { cam.position.set(cx + Math.sin(yaw) * Math.cos(e) * q, Math.sin(e) * q, cz + Math.cos(yaw) * Math.cos(e) * q); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld(); }; let R = 42;
-    for (let i = 0; i < 230; i++) { letak(C0[0], C0[1], R, had2(e0 + condong)); if (PELAN.sempadan.every(q => { p.set(X(q[0]), 0, Z(q[1])).project(cam); return Math.abs(p.x) < (kecil ? 1.01 : .97) && p.y > -.95 && p.y < .84; })) break; R *= 1.009; }
-    const f = tenang ? 1 : 1 - Math.exp(-dt * 4.5); Rk = Rk && f < 1 ? Rk + (R - Rk) * f : R; R = Rk; zumK = Math.exp(Math.log(zumK) + (Math.log(zum) - Math.log(zumK)) * f); if (Math.abs(zum - zumK) < .002) zumK = zum; if (zum > 1) { tujuK[0] += (tuju[0] - tujuK[0]) * f; tujuK[1] += (tuju[1] - tujuK[1]) * f; }
+    const muat = q_ => { letak(C0[0], C0[1], q_, had2(e0 + condong)); return PELAN.sempadan.every(q => { p.set(X(q[0]), 0, Z(q[1])).project(cam); return Math.abs(p.x) < (kecil ? 1.01 : .97) && p.y > -.95 && p.y < .84; }); }; let i = 0; for (; i < 230; i++) { if (muat(R)) break; R *= 1.009; } if (i) { let a = R / 1.009, b = R; for (let k = 0; k < 8; k++) { const m = (a + b) / 2; if (muat(m)) b = m; else a = m; } R = b; }
+    const f = 1 - Math.exp(-dt * (tenang ? 9 : 4.5)); Rk = Rk ? Rk + (R - Rk) * f : R; bergerak = Math.abs(R - Rk) > .01 || Math.abs(zum - zumK) > .001 || (zum > 1 && Math.abs(tuju[0] - tujuK[0]) + Math.abs(tuju[1] - tujuK[1]) > .01); R = Rk; zumK = Math.exp(Math.log(zumK) + (Math.log(zum) - Math.log(zumK)) * f); if (Math.abs(zum - zumK) < .002) zumK = zum; if (zum > 1) { tujuK[0] += (tuju[0] - tujuK[0]) * f; tujuK[1] += (tuju[1] - tujuK[1]) * f; }
     { const w0 = Math.max(0, Math.min(1, Math.log(zumK) / Math.log(2.6))), w = w0 * w0 * (3 - 2 * w0); letak(C0[0] + (tujuK[0] - C0[0]) * w, C0[1] + (tujuK[1] - C0[1]) * w, R / zumK, had2(e0 + (.8 - e0) * w + condong)); } if (langitG) langitG.rotation.y = yaw; if (kompas) kompas.style.transform = `rotate(${(yaw * 180 / Math.PI).toFixed(1)}deg)`; skala = R / zumK; lab.classList.toggle('jauh', kecil && zumK < 1.5); lukisCuaca(t, dt, zumK > 1.05 ? tujuK[0] : C0[0], zumK > 1.05 ? tujuK[1] : C0[1]);
     if (!tenang) {
       kipas.forEach(k => { k.k.rotation.z += dt * (k.rosak ? .35 : 8); }); cincin.forEach(c => { const k = (t / 1500 + c.k) % 1; c.m.scale.setScalar(c.q * (.85 + k * .55)); c.m.material.opacity = (1 - k) * .85; }); pokokA.forEach(o => { o.d.rotation.z = Math.sin(t / 1100 + o.p) * .035; });
@@ -215,7 +215,7 @@ window.Adegan = (() => {
   function alih(x, z) { tuju = [Math.max(X(0), Math.min(X(880), tuju[0] + x)), Math.max(Z(0), Math.min(Z(820), tuju[1] + z))]; jalan(); }
   function fokus(no) { const s = spots.find(s => s.p.no === no); if (s) { tuju = [s.x, s.z]; if (zumK < 1.05) tujuK = [...tuju]; zum = Math.max(2.6, zum); had(zum); } }
   const tandaAuto = () => document.querySelectorAll('[data-pusing]').forEach(b => b.setAttribute('aria-pressed', String(auto))), hentiAuto = () => { if (auto) { auto = false; tandaAuto(); } };
-  function gelung(t) { raf = 0; if (!r || !nampak || document.hidden || !box.isConnected || !box.clientWidth) return; lukis(t); if (!tenang || seret !== null || auto || keUtara || Math.abs(vy) > .0005) jalan(); }
+  function gelung(t) { raf = 0; if (!r || !nampak || document.hidden || !box.isConnected || !box.clientWidth) return; lukis(t); if (!tenang || seret !== null || auto || keUtara || bergerak || Math.abs(vy) > .0005) jalan(); }
   function jalan() { if (!raf && r) raf = requestAnimationFrame(gelung); }
   function kena(e) { const b = r.domElement.getBoundingClientRect(), ray = new (T().Raycaster)(); ray.setFromCamera({x:(e.clientX - b.left) / b.width * 2 - 1, y:1 - (e.clientY - b.top) / b.height * 2}, cam); const h = ray.intersectObjects(spots.map(s => s.g), true)[0]; let o = h && h.object; while (o && !o.userData.no) o = o.parent; return o ? spots.find(s => s.g === o) : null; }
   /* Kad grafik boleh terputus (kawalan jarak jauh, pemacu dimulakan semula, komputer tidur). Bila berlaku, pemapar dibuang,
