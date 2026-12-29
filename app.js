@@ -263,7 +263,7 @@ function medanUnit(id, nilai) {
 }
 const unitDipilih = id => $(id + 'u') ? $(id + 'u').value.trim() : '';
 function petakUnit(nama, a) {
-  const l = D.lokasi.find(x => x.nama === nama); if (!l || !Array.isArray(l.unit) || pantau()) return '';
+  const l = D.lokasi.find(x => x.nama === nama); if (!l || !Array.isArray(l.unit)) return '';
   return `<h3 style="margin:18px 0 10px">Pilih unit untuk lapor</h3><div class="unit">${l.unit.map(u => { const t = a.filter(x => buka(x) && x.unit === u); return `<button class="btn g ${t.some(x => x.jenis === 'Kecemasan') ? 'cemas' : t.length ? 'buka' : ''}" data-lapor="${esc(nama)}" data-unit="${esc(u)}">${esc(u)}${t.length ? ' · ' + t.length : ''}</button>`; }).join('')}</div>`;
 }
 function tempat(nama) {
@@ -355,7 +355,7 @@ function borangLokasi(nama) {
 }
 
 /* ---------- Navigasi ---------- */
-const TAB = {ringkas:'Ringkasan', papan:'Papan', kalendar:'Kalendar', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','kalendar','tiket','jadual','laporan','lapor'] : pantau() ? ['ringkas','papan','kalendar','tiket','jadual','laporan'] : staf() ? ['papan','kalendar','tiket','jadual','lapor'] : ['lapor','tiket'];
+const TAB = {ringkas:'Ringkasan', papan:'Papan', kalendar:'Kalendar', tiket:'Tiket', jadual:'Jadual', laporan:'Laporan', lapor:'Lapor'}, izin = () => bos() ? ['papan','kalendar','tiket','jadual','laporan','lapor'] : pantau() ? ['ringkas','papan','kalendar','tiket','jadual','laporan','lapor'] : staf() ? ['papan','kalendar','tiket','jadual','lapor'] : ['lapor','tiket'];
 const TENANG = matchMedia('(prefers-reduced-motion:reduce)'), pandangan = () => { const a = izin(), h = location.hash.slice(1); return !D ? 'masuk' : a.includes(h) ? h : a[0]; };
 let isian = '', kini = '', menunggu = false, sambutT;
 // Tukar halaman dengan pudar silang. Masuk ke papan selepas log masuk dapat pudar yang lebih panjang.
