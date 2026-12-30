@@ -18,6 +18,7 @@ Aliran penuh, log masuk dan tiket pelapor sudah diuji oleh pentadbir. Bos sudah 
 - [ ] Hantar satu tiket sebenar dengan 5 gambar dari telefon (kamera, satu demi satu). Semak 5 fail masuk folder gambar, lajur `GAMBAR_SEBELUM` ada 5 ID dipisah koma, semua gambar terpapar, dan masa hantar munasabah dengan internet ITU. Buang tiket ujian selepas itu.
 - [ ] Bos sahkan selesai.
 - [ ] Pengarah log masuk dan lihat Ringkasan.
+- [ ] Pengarah buka tab Lapor, pilih unit kuarters pada peta dan hantar satu tiket ujian (PWA 1.11.3, backend 1.8.2); padam tiket ujian selepas itu.
 - [ ] Bos tambah satu jadual berkala dari Kalendar.
 - [ ] Pasang di telefon Android dan iPhone.
 
