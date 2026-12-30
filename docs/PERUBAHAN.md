@@ -2,6 +2,12 @@
 
 Terkini di atas. PWA ialah laman; backend ialah Apps Script.
 
+## 30 Disember 2026
+
+| Versi | Perubahan |
+| --- | --- |
+| PWA 1.11.3, backend 1.8.2 | Peranan PANTAU (contoh: Pengarah) kini boleh lapor kerosakan: tab Lapor dipaparkan dan unit kuarters boleh dipilih pada peta. Tindakan lain (agih, lulus, sahkan, batal, jadual) masih ditolak. |
+
 ## 25 Disember 2026
 
 | Versi | Perubahan |
