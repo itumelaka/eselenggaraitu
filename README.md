@@ -32,7 +32,7 @@ Jika staf tak dapat baiki sendiri: staf nyatakan sebab, sebut harga direkod, bos
 
 Bos boleh mengisi bagi pihak staf yang belum ada e-mel. Pelapor tidak nampak kos atau harga kontraktor.
 
-**Peranan:** `BOS` (agih, lulus, sahkan, jadual), `STAF` dan `GANTI` (buat kerja), `ADMIN` (semua fungsi dan tambah lokasi), `PANTAU` (lihat sahaja, bermula di Ringkasan), pelapor (tiket sendiri sahaja).
+**Peranan:** `BOS` (agih, lulus, sahkan, jadual), `STAF` dan `GANTI` (buat kerja), `ADMIN` (semua fungsi dan tambah lokasi), `PANTAU` (lihat semua dan boleh lapor kerosakan sendiri, contohnya Pengarah yang tinggal di kuarters; tidak boleh agih, lulus, sahkan, batal atau ubah jadual; bermula di Ringkasan), pelapor (tiket sendiri sahaja).
 
 **Makluman:** e-mel kepada bos, staf dan pelapor. WhatsApp melalui Fonnte (aktif sejak 22 Disember 2026) untuk perkara yang perlukan tindakan bos atau staf. Tugasan baharu juga dimaklumkan kepada semua staf, staf ganti dan pentadbir ICT, dengan nama staf yang ditugaskan. Mesej dibariskan dan dihantar oleh trigger setiap minit, jadi gangguan Fonnte tidak melambatkan tiket; mesej gagal dicuba 3 kali, kemudian e-mel menjadi sandaran. Telefon ITU perlu kekal hidup dan bersambung; jika terputus, buka Fonnte dan sambung semula dengan QR. E-mel tetap dihantar sebagai sandaran.
 
