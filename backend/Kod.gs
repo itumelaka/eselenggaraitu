@@ -1,7 +1,7 @@
 /* eSelenggara ITU: backend Google Apps Script.
  * Tetapan (ID Sheet, Client ID, URL portal) ada dalam Tetapan.gs, yang tidak disimpan dalam repo.
  * Rahsia (GOOGLE_CLIENT_SECRET, FONNTE_TOKEN) ada dalam Script Properties. */
-const VERSI_API = '1.8.1';
+const VERSI_API = '1.8.2';
 const ST = {BAHARU:'Baharu', TINDAKAN:'Dalam tindakan', PERLU:'Perlu kontraktor', KONTRAKTOR:'Kerja kontraktor', SEMAK:'Menunggu pengesahan', SELESAI:'Selesai', BATAL:'Batal'};
 const JENIS = ['Kecemasan','Aduan biasa','Berjadual'];
 const KUMPULAN = ['Bangunan','Reban','Unit ladang'];
@@ -51,7 +51,7 @@ function doPost(e) {
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 const TINDAKAN_ = {data:data_, cipta:cipta_, agih:agih_, mula:mula_, siap:siap_, kontraktor:kontraktor_, sebutharga:sebutHarga_, lulus:lulus_, tolak:tolak_, sahkan:sahkan_, pulang:pulang_, batal:batal_, jadual:simpanJadual_, jadualPadam:padamJadual_, lokasi:tambahLokasi_, gambar:gambar_};
-const BACA_SAHAJA = ['data','gambar'];  // peranan PANTAU (contoh: Pengarah) lihat semua, tidak boleh ubah apa-apa
+const BACA_SAHAJA = ['data','gambar','cipta'];  // peranan PANTAU (contoh: Pengarah) lihat semua dan boleh lapor kerosakan, tidak boleh ubah apa-apa lain
 function laksana_(action, token, data) {
   if (action === 'login') return login_(data);
   if (action === 'logout') { if (tokenSah_(token)) CacheService.getScriptCache().remove(kunciSesi_(token)); return true; }
